@@ -1,0 +1,40 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Environment / secrets
+.env
+.env.*
+
+# Data and outputs (keep folder structure via .gitkeep)
+data/raw/*
+data/processed/*
+data/sample/*
+outputs/figures/*
+outputs/reports/*
+!**/.gitkeep
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.claudeignore

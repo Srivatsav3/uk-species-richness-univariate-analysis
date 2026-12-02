@@ -38,3 +38,10 @@ Thumbs.db
 CLAUDE.md
 CLAUDE.local.md
 .claudeignore
+
+# Tooling caches / build
+.coverage
+htmlcov/
+.ruff_cache/
+build/
+dist/

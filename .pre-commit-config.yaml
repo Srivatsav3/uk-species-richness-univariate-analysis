@@ -1,0 +1,28 @@
+# Local hooks: run the tools pinned in the project venv (requirements.txt),
+# so versions never drift from the lock file. scripts/venv_python.py finds the
+# venv itself, so the venv does not need to be activated.
+repos:
+  - repo: local
+    hooks:
+      - id: nbstripout
+        name: nbstripout (strip notebook outputs)
+        entry: python scripts/venv_python.py -m nbstripout
+        language: system
+        files: \.ipynb$
+      - id: ruff
+        name: ruff (lint)
+        entry: python scripts/venv_python.py -m ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: black
+        name: black (format)
+        entry: python scripts/venv_python.py -m black
+        language: system
+        types_or: [python, pyi]
+      - id: pytest
+        name: pytest
+        entry: python scripts/venv_python.py -m pytest -q
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

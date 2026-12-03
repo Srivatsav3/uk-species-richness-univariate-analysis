@@ -1,0 +1,607 @@
+observation_id,species_id,species_name,sampling_site,region,habitat_type,observation_date,survey_id,survey_effort_minutes
+OBS000001,SP004,Synthetic species 004,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000002,SP034,Synthetic species 034,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000003,SP032,Synthetic species 032,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000004,SP030,,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000005,SP031,Synthetic species 031,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000006,SP023,Synthetic species 023,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000007,SP026,Synthetic species 026,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000008,SP026,Synthetic species 026,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000009,SP024,Synthetic species 024,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000010,SP032,Synthetic species 032,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000011,SP017,Synthetic species 017,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000012,SP025,Synthetic species 025,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000013,SP017,Synthetic species 017,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000014,SP001,Synthetic species 001,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000015,SP014,Synthetic species 014,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000016,SP018,Synthetic species 018,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000017,SP020,Synthetic species 020,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000018,SP040,Synthetic species 040,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000019,SP011,Synthetic species 011,SITE002,Northern Ireland,wetland,2025-05-16,SUR0002,451
+OBS000020,SP003,Synthetic species 003,SITE003,Scotland,wetland,2025-07-03,SUR0003,26
+OBS000021,SP038,Synthetic species 038,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000022,SP039,Synthetic species 039,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000023,SP009,Synthetic species 009,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000024,SP035,Synthetic species 035,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000025,SP027,Synthetic species 027,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000026,SP013,Synthetic species 013,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000027,SP005,Synthetic species 005,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000028,SP021,Synthetic species 021,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000029,SP017,Synthetic species 017,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000030,SP019,Synthetic species 019,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000031,SP032,Synthetic species 032,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000032,SP009,Synthetic species 009,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000033,SP015,Synthetic species 015,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000034,SP031,Synthetic species 031,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000035,SP007,Synthetic species 007,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000036,SP033,Synthetic species 033,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000037,SP001,Synthetic species 001,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000038,SP017,,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000039,SP024,Synthetic species 024,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000040,SP005,Synthetic species 005,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000041,SP017,Synthetic species 017,SITE004,Wales,urban,2025-09-07,SUR0004,179
+OBS000042,SP030,Synthetic species 030,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000043,SP040,Synthetic species 040,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000044,SP035,Synthetic species 035,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000045,SP019,Synthetic species 019,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000046,SP017,Synthetic species 017,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000047,SP003,Synthetic species 003,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000048,SP020,Synthetic species 020,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000049,SP034,Synthetic species 034,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000050,SP033,Synthetic species 033,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000051,SP039,Synthetic species 039,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000052,SP029,Synthetic species 029,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000053,SP032,Synthetic species 032,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000054,SP035,Synthetic species 035,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000055,SP038,Synthetic species 038,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000056,SP025,Synthetic species 025,SITE005,England,urban,2025-07-01,SUR0005,383
+OBS000057,SP006,Synthetic species 006,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000058,SP027,Synthetic species 027,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000059,SP019,Synthetic species 019,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000060,SP021,Synthetic species 021,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000061,SP029,Synthetic species 029,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000062,SP031,Synthetic species 031,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000063,SP032,Synthetic species 032,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000064,SP004,Synthetic species 004,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000065,SP010,Synthetic species 010,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000066,SP006,Synthetic species 006,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000067,SP020,Synthetic species 020,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000068,SP009,Synthetic species 009,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000069,SP005,Synthetic species 005,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000070,SP034,Synthetic species 034,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000071,SP032,Synthetic species 032,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000072,SP020,Synthetic species 020,SITE006,Northern Ireland,farmland,2025-07-23,SUR0006,270
+OBS000073,SP019,Synthetic species 019,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000074,SP035,Synthetic species 035,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000075,SP020,Synthetic species 020,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000076,SP016,Synthetic species 016,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000077,SP018,Synthetic species 018,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000078,SP007,Synthetic species 007,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000079,SP013,Synthetic species 013,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000080,SP035,Synthetic species 035,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000081,SP010,Synthetic species 010,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000082,SP002,Synthetic species 002,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000083,SP015,Synthetic species 015,SITE007,Scotland,heathland,2025-07-22,SUR0007,460
+OBS000084,SP008,Synthetic species 008,SITE008,Wales,grassland,2025-09-25,SUR0008,57
+OBS000085,SP036,Synthetic species 036,SITE008,Wales,grassland,2025-09-25,SUR0008,57
+OBS000086,SP029,Synthetic species 029,SITE008,Wales,grassland,2025-09-25,SUR0008,57
+OBS000087,SP009,Synthetic species 009,SITE008,Wales,grassland,2025-09-25,SUR0008,57
+OBS000088,SP028,Synthetic species 028,SITE008,Wales,grassland,2025-09-25,SUR0008,57
+OBS000089,SP035,Synthetic species 035,SITE008,Wales,grassland,2025-09-25,SUR0008,57
+OBS000090,SP012,Synthetic species 012,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000091,SP007,Synthetic species 007,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000092,SP019,Synthetic species 019,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000093,SP013,Synthetic species 013,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000094,SP022,Synthetic species 022,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000095,SP026,Synthetic species 026,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000096,SP007,Synthetic species 007,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000097,SP022,Synthetic species 022,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000098,SP010,Synthetic species 010,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000099,SP015,Synthetic species 015,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000100,SP013,Synthetic species 013,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000101,SP024,Synthetic species 024,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000102,SP027,Synthetic species 027,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000103,SP033,Synthetic species 033,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000104,SP013,Synthetic species 013,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000105,SP001,Synthetic species 001,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000106,SP009,Synthetic species 009,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000107,SP009,Synthetic species 009,SITE009,England,farmland,2025-05-09,SUR0009,412
+OBS000108,SP036,Synthetic species 036,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000109,SP030,Synthetic species 030,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000110,SP011,Synthetic species 011,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000111,SP014,Synthetic species 014,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000112,SP010,Synthetic species 010,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000113,SP026,Synthetic species 026,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000114,SP003,Synthetic species 003,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000115,SP030,Synthetic species 030,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000116,SP015,Synthetic species 015,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000117,SP023,Synthetic species 023,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000118,SP032,Synthetic species 032,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000119,SP013,Synthetic species 013,SITE010,Northern Ireland,heathland,2025-09-09,SUR0010,48
+OBS000120,SP039,Synthetic species 039,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000121,SP039,Synthetic species 039,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000122,SP002,Synthetic species 002,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000123,SP028,Synthetic species 028,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000124,SP015,Synthetic species 015,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000125,SP014,Synthetic species 014,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000126,SP012,Synthetic species 012,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000127,SP023,Synthetic species 023,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000128,SP034,Synthetic species 034,SITE011,Scotland,urban,2025-06-16,SUR0011,107
+OBS000129,SP029,Synthetic species 029,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000130,SP035,Synthetic species 035,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000131,SP031,Synthetic species 031,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000132,SP012,Synthetic species 012,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000133,SP002,Synthetic species 002,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000134,SP037,Synthetic species 037,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000135,SP017,Synthetic species 017,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000136,SP002,Synthetic species 002,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000137,SP036,Synthetic species 036,SITE012,Wales,coastal,2025-05-25,SUR0012,429
+OBS000138,SP040,Synthetic species 040,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000139,SP015,Synthetic species 015,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000140,SP027,Synthetic species 027,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000141,SP004,Synthetic species 004,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000142,SP022,Synthetic species 022,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000143,SP018,Synthetic species 018,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000144,SP018,Synthetic species 018,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000145,SP022,Synthetic species 022,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000146,SP031,Synthetic species 031,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000147,SP037,Synthetic species 037,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000148,SP022,Synthetic species 022,SITE001,England,woodland,2025-06-06,SUR0013,453
+OBS000149,SP006,Synthetic species 006,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000150,SP015,Synthetic species 015,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000151,SP012,Synthetic species 012,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000152,SP011,Synthetic species 011,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000153,SP030,Synthetic species 030,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000154,SP014,Synthetic species 014,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000155,SP037,Synthetic species 037,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000156,SP037,Synthetic species 037,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000157,SP013,Synthetic species 013,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000158,SP025,Synthetic species 025,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000159,SP036,Synthetic species 036,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000160,SP016,Synthetic species 016,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000161,SP030,Synthetic species 030,SITE002,Northern Ireland,wetland,2025-07-19,SUR0014,133
+OBS000162,SP003,Synthetic species 003,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000163,SP034,Synthetic species 034,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000164,SP002,Synthetic species 002,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000165,SP001,Synthetic species 001,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000166,SP005,Synthetic species 005,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000167,SP032,Synthetic species 032,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000168,SP038,Synthetic species 038,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000169,SP034,Synthetic species 034,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000170,SP003,Synthetic species 003,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000171,SP014,Synthetic species 014,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000172,SP019,Synthetic species 019,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000173,SP011,Synthetic species 011,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000174,SP040,Synthetic species 040,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000175,SP034,Synthetic species 034,SITE003,Scotland,wetland,2025-04-01,SUR0015,413
+OBS000176,SP022,Synthetic species 022,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000177,SP013,Synthetic species 013,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000178,SP006,Synthetic species 006,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000179,SP037,Synthetic species 037,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000180,SP017,Synthetic species 017,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000181,SP038,Synthetic species 038,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000182,SP035,Synthetic species 035,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000183,SP031,Synthetic species 031,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000184,SP039,Synthetic species 039,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000185,SP005,Synthetic species 005,SITE004,Wales,urban,2025-04-20,SUR0016,398
+OBS000186,SP017,Synthetic species 017,SITE005,England,urban,2025-08-08,SUR0017,262
+OBS000187,SP035,Synthetic species 035,SITE005,England,urban,2025-08-08,SUR0017,262
+OBS000188,SP017,Synthetic species 017,SITE005,England,urban,2025-08-08,SUR0017,262
+OBS000189,SP039,Synthetic species 039,SITE005,England,urban,2025-08-08,SUR0017,262
+OBS000190,SP031,Synthetic species 031,SITE005,England,urban,2025-08-08,SUR0017,262
+OBS000191,SP038,Synthetic species 038,SITE005,England,urban,2025-08-08,SUR0017,262
+OBS000192,SP016,Synthetic species 016,SITE005,England,urban,2025-08-08,SUR0017,262
+OBS000193,SP002,Synthetic species 002,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000194,SP012,Synthetic species 012,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000195,SP037,Synthetic species 037,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000196,SP008,Synthetic species 008,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000197,SP022,Synthetic species 022,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000198,SP005,Synthetic species 005,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000199,SP024,Synthetic species 024,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000200,SP020,Synthetic species 020,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000201,SP040,Synthetic species 040,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000202,SP026,Synthetic species 026,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000203,SP013,Synthetic species 013,SITE006,Northern Ireland,farmland,2025-05-20,SUR0018,251
+OBS000204,SP017,Synthetic species 017,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000205,SP021,Synthetic species 021,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000206,SP017,Synthetic species 017,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000207,SP031,Synthetic species 031,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000208,SP035,Synthetic species 035,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000209,SP021,Synthetic species 021,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000210,SP038,Synthetic species 038,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000211,SP022,Synthetic species 022,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000212,SP024,Synthetic species 024,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000213,SP034,Synthetic species 034,SITE007,Scotland,heathland,2025-05-04,SUR0019,222
+OBS000214,SP022,Synthetic species 022,SITE008,Wales,grassland,2025-09-17,SUR0020,130
+OBS000215,SP032,Synthetic species 032,SITE008,Wales,grassland,2025-09-17,SUR0020,130
+OBS000216,SP024,Synthetic species 024,SITE008,Wales,grassland,2025-09-17,SUR0020,130
+OBS000217,SP006,Synthetic species 006,SITE008,Wales,grassland,2025-09-17,SUR0020,130
+OBS000218,SP019,Synthetic species 019,SITE008,Wales,grassland,2025-09-17,SUR0020,130
+OBS000219,SP008,Synthetic species 008,SITE009,England,farmland,2025-05-05,SUR0021,463
+OBS000220,SP016,Synthetic species 016,SITE009,England,farmland,2025-05-05,SUR0021,463
+OBS000221,SP031,Synthetic species 031,SITE009,England,farmland,2025-05-05,SUR0021,463
+OBS000222,SP006,Synthetic species 006,SITE009,England,farmland,2025-05-05,SUR0021,463
+OBS000223,SP014,Synthetic species 014,SITE009,England,farmland,2025-05-05,SUR0021,463
+OBS000224,SP029,Synthetic species 029,SITE009,England,farmland,2025-05-05,SUR0021,463
+OBS000225,SP004,Synthetic species 004,SITE009,England,farmland,2025-05-05,SUR0021,463
+OBS000226,SP020,Synthetic species 020,SITE010,Northern Ireland,heathland,2025-07-23,SUR0022,169
+OBS000227,SP034,Synthetic species 034,SITE010,Northern Ireland,heathland,2025-07-23,SUR0022,169
+OBS000228,SP018,Synthetic species 018,SITE010,Northern Ireland,heathland,2025-07-23,SUR0022,169
+OBS000229,SP033,,SITE010,Northern Ireland,heathland,2025-07-23,SUR0022,169
+OBS000230,SP039,Synthetic species 039,SITE010,Northern Ireland,heathland,2025-07-23,SUR0022,169
+OBS000231,SP011,Synthetic species 011,SITE010,Northern Ireland,heathland,2025-07-23,SUR0022,169
+OBS000232,SP036,Synthetic species 036,SITE010,Northern Ireland,heathland,2025-07-23,SUR0022,169
+OBS000233,SP037,Synthetic species 037,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000234,SP027,Synthetic species 027,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000235,SP016,Synthetic species 016,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000236,SP029,Synthetic species 029,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000237,SP039,Synthetic species 039,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000238,SP034,Synthetic species 034,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000239,SP017,Synthetic species 017,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000240,SP015,Synthetic species 015,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000241,SP022,Synthetic species 022,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000242,SP013,Synthetic species 013,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000243,SP015,Synthetic species 015,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000244,SP020,Synthetic species 020,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000245,SP014,Synthetic species 014,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000246,SP014,Synthetic species 014,SITE011,Scotland,urban,2025-07-15,SUR0023,137
+OBS000247,SP032,Synthetic species 032,SITE012,Wales,coastal,2025-07-31,SUR0024,95
+OBS000248,SP012,,SITE012,Wales,coastal,2025-07-31,SUR0024,95
+OBS000249,SP030,Synthetic species 030,SITE012,Wales,coastal,2025-07-31,SUR0024,95
+OBS000250,SP004,Synthetic species 004,SITE012,Wales,coastal,2025-07-31,SUR0024,95
+OBS000251,SP036,Synthetic species 036,SITE012,Wales,coastal,2025-07-31,SUR0024,95
+OBS000252,SP020,Synthetic species 020,SITE012,Wales,coastal,2025-07-31,SUR0024,95
+OBS000253,SP039,Synthetic species 039,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000254,SP020,,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000255,SP011,Synthetic species 011,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000256,SP026,Synthetic species 026,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000257,SP011,Synthetic species 011,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000258,SP019,Synthetic species 019,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000259,SP024,Synthetic species 024,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000260,SP024,Synthetic species 024,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000261,SP031,Synthetic species 031,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000262,SP006,Synthetic species 006,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000263,SP024,Synthetic species 024,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000264,SP034,Synthetic species 034,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000265,SP038,,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000266,SP028,Synthetic species 028,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000267,SP014,Synthetic species 014,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000268,SP025,Synthetic species 025,SITE001,England,woodland,2025-04-30,SUR0025,333
+OBS000269,SP003,Synthetic species 003,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000270,SP030,Synthetic species 030,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000271,SP028,Synthetic species 028,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000272,SP026,Synthetic species 026,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000273,SP006,Synthetic species 006,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000274,SP032,Synthetic species 032,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000275,SP013,,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000276,SP010,Synthetic species 010,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000277,SP033,Synthetic species 033,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000278,SP026,Synthetic species 026,SITE002,Northern Ireland,wetland,2025-07-09,SUR0026,
+OBS000279,SP021,Synthetic species 021,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000280,SP036,Synthetic species 036,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000281,SP013,Synthetic species 013,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000282,SP018,Synthetic species 018,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000283,SP027,Synthetic species 027,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000284,SP015,Synthetic species 015,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000285,SP034,Synthetic species 034,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000286,SP019,Synthetic species 019,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000287,SP010,Synthetic species 010,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000288,SP036,Synthetic species 036,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000289,SP028,Synthetic species 028,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000290,SP006,Synthetic species 006,SITE003,Scotland,wetland,2025-05-10,SUR0027,
+OBS000291,SP032,Synthetic species 032,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000292,SP030,Synthetic species 030,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000293,SP006,Synthetic species 006,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000294,SP012,Synthetic species 012,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000295,SP038,Synthetic species 038,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000296,SP038,Synthetic species 038,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000297,SP003,Synthetic species 003,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000298,SP007,Synthetic species 007,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000299,SP030,Synthetic species 030,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000300,SP035,Synthetic species 035,SITE004,Wales,urban,2025-06-22,SUR0028,133
+OBS000301,SP005,Synthetic species 005,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000302,SP035,Synthetic species 035,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000303,SP019,Synthetic species 019,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000304,SP022,Synthetic species 022,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000305,SP032,Synthetic species 032,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000306,SP022,Synthetic species 022,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000307,SP013,Synthetic species 013,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000308,SP020,Synthetic species 020,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000309,SP018,Synthetic species 018,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000310,SP019,Synthetic species 019,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000311,SP016,Synthetic species 016,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000312,SP033,Synthetic species 033,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000313,SP039,Synthetic species 039,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000314,SP027,Synthetic species 027,SITE005,England,urban,2025-04-07,SUR0029,291
+OBS000315,SP003,Synthetic species 003,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000316,SP031,Synthetic species 031,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000317,SP030,Synthetic species 030,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000318,SP024,Synthetic species 024,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000319,SP035,Synthetic species 035,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000320,SP011,Synthetic species 011,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000321,SP017,Synthetic species 017,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000322,SP020,Synthetic species 020,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000323,SP009,Synthetic species 009,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000324,SP012,Synthetic species 012,SITE006,Northern Ireland,farmland,2025-08-31,SUR0030,54
+OBS000325,SP038,Synthetic species 038,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000326,SP034,Synthetic species 034,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000327,SP018,Synthetic species 018,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000328,SP036,Synthetic species 036,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000329,SP007,Synthetic species 007,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000330,SP037,Synthetic species 037,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000331,SP034,Synthetic species 034,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000332,SP021,Synthetic species 021,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000333,SP013,Synthetic species 013,SITE008,Wales,grassland,2025-09-25,SUR0032,415
+OBS000334,SP004,Synthetic species 004,SITE008,Wales,grassland,2025-09-25,SUR0032,415
+OBS000335,SP029,Synthetic species 029,SITE008,Wales,grassland,2025-09-25,SUR0032,415
+OBS000336,SP015,Synthetic species 015,SITE008,Wales,grassland,2025-09-25,SUR0032,415
+OBS000337,SP011,Synthetic species 011,SITE009,England,farmland,2025-09-22,SUR0033,45
+OBS000338,SP036,Synthetic species 036,SITE009,England,farmland,2025-09-22,SUR0033,45
+OBS000339,SP019,Synthetic species 019,SITE009,England,farmland,2025-09-22,SUR0033,45
+OBS000340,SP038,Synthetic species 038,SITE009,England,farmland,2025-09-22,SUR0033,45
+OBS000341,SP023,Synthetic species 023,SITE009,England,farmland,2025-09-22,SUR0033,45
+OBS000342,SP016,Synthetic species 016,SITE009,England,farmland,2025-09-22,SUR0033,45
+OBS000343,SP032,Synthetic species 032,SITE010,Northern Ireland,heathland,2025-07-23,SUR0034,268
+OBS000344,SP026,Synthetic species 026,SITE010,Northern Ireland,heathland,2025-07-23,SUR0034,268
+OBS000345,SP023,Synthetic species 023,SITE010,Northern Ireland,heathland,2025-07-23,SUR0034,268
+OBS000346,SP011,Synthetic species 011,SITE010,Northern Ireland,heathland,2025-07-23,SUR0034,268
+OBS000347,SP019,Synthetic species 019,SITE010,Northern Ireland,heathland,2025-07-23,SUR0034,268
+OBS000348,SP014,Synthetic species 014,SITE010,Northern Ireland,heathland,2025-07-23,SUR0034,268
+OBS000349,SP012,Synthetic species 012,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000350,SP033,Synthetic species 033,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000351,SP018,Synthetic species 018,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000352,SP038,Synthetic species 038,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000353,SP016,Synthetic species 016,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000354,SP013,Synthetic species 013,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000355,SP022,Synthetic species 022,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000356,SP032,Synthetic species 032,SITE011,Scotland,urban,2025-07-13,SUR0035,326
+OBS000357,SP033,Synthetic species 033,SITE012,Wales,coastal,2025-07-24,SUR0036,169
+OBS000358,SP019,Synthetic species 019,SITE012,Wales,coastal,2025-07-24,SUR0036,169
+OBS000359,SP030,Synthetic species 030,SITE012,Wales,coastal,2025-07-24,SUR0036,169
+OBS000360,SP036,Synthetic species 036,SITE012,Wales,coastal,2025-07-24,SUR0036,169
+OBS000361,SP019,Synthetic species 019,SITE012,Wales,coastal,2025-07-24,SUR0036,169
+OBS000362,SP005,Synthetic species 005,SITE012,Wales,coastal,2025-07-24,SUR0036,169
+OBS000363,SP039,Synthetic species 039,SITE003,Scotland,wetland,2025-04-02,SUR0037,344
+OBS000364,SP035,Synthetic species 035,SITE003,Scotland,wetland,2025-04-02,SUR0037,344
+OBS000365,SP039,Synthetic species 039,SITE003,Scotland,wetland,2025-04-02,SUR0037,344
+OBS000366,SP011,Synthetic species 011,SITE003,Scotland,wetland,2025-04-02,SUR0037,344
+OBS000367,SP011,Synthetic species 011,SITE003,Scotland,wetland,2025-04-02,SUR0037,344
+OBS000368,SP013,Synthetic species 013,SITE003,Scotland,wetland,2025-04-02,SUR0037,344
+OBS000369,SP034,Synthetic species 034,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000370,SP013,Synthetic species 013,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000371,SP017,Synthetic species 017,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000372,SP012,Synthetic species 012,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000373,SP037,Synthetic species 037,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000374,SP035,Synthetic species 035,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000375,SP029,Synthetic species 029,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000376,SP017,Synthetic species 017,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000377,SP001,Synthetic species 001,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000378,SP040,Synthetic species 040,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000379,SP007,Synthetic species 007,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000380,SP004,Synthetic species 004,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000381,SP010,Synthetic species 010,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000382,SP001,Synthetic species 001,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000383,SP016,Synthetic species 016,SITE001,England,woodland,2025-04-16,SUR0038,374
+OBS000384,SP001,Synthetic species 001,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000385,SP037,Synthetic species 037,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000386,SP026,Synthetic species 026,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000387,SP012,Synthetic species 012,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000388,SP017,Synthetic species 017,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000389,SP032,Synthetic species 032,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000390,SP020,Synthetic species 020,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000391,SP032,Synthetic species 032,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000392,SP027,Synthetic species 027,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000393,SP040,Synthetic species 040,SITE005,England,urban,2025-08-06,SUR0039,36
+OBS000394,SP019,Synthetic species 019,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000395,SP007,Synthetic species 007,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000396,SP009,,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000397,SP032,Synthetic species 032,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000398,SP022,Synthetic species 022,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000399,SP030,Synthetic species 030,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000400,SP019,Synthetic species 019,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000401,SP001,Synthetic species 001,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000402,SP033,Synthetic species 033,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000403,SP018,Synthetic species 018,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000404,SP015,Synthetic species 015,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000405,SP017,Synthetic species 017,SITE012,Wales,coastal,2025-08-26,SUR0040,355
+OBS000406,SP003,Synthetic species 003,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000407,SP008,Synthetic species 008,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000408,SP032,Synthetic species 032,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000409,SP007,Synthetic species 007,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000410,SP019,Synthetic species 019,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000411,SP001,Synthetic species 001,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000412,SP005,Synthetic species 005,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000413,SP007,Synthetic species 007,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000414,SP001,Synthetic species 001,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000415,SP033,Synthetic species 033,SITE009,England,farmland,2025-08-28,SUR0041,347
+OBS000416,SP002,Synthetic species 002,SITE007,Scotland,heathland,2025-04-16,SUR0042,415
+OBS000417,SP038,Synthetic species 038,SITE007,Scotland,heathland,2025-04-16,SUR0042,415
+OBS000418,SP024,Synthetic species 024,SITE007,Scotland,heathland,2025-04-16,SUR0042,415
+OBS000419,SP021,Synthetic species 021,SITE007,Scotland,heathland,2025-04-16,SUR0042,415
+OBS000420,SP027,Synthetic species 027,SITE007,Scotland,heathland,2025-04-16,SUR0042,415
+OBS000421,SP006,Synthetic species 006,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000422,SP028,Synthetic species 028,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000423,SP037,Synthetic species 037,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000424,SP039,Synthetic species 039,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000425,SP033,Synthetic species 033,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000426,SP019,Synthetic species 019,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000427,SP012,Synthetic species 012,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000428,SP006,Synthetic species 006,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000429,SP032,Synthetic species 032,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000430,SP017,Synthetic species 017,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000431,SP032,Synthetic species 032,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000432,SP035,Synthetic species 035,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000433,SP028,Synthetic species 028,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000434,SP032,Synthetic species 032,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000435,SP028,Synthetic species 028,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000436,SP032,Synthetic species 032,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000437,SP036,Synthetic species 036,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000438,SP031,,SITE006,Northern Ireland,farmland,2025-08-20,SUR0043,387
+OBS000439,SP034,Synthetic species 034,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000440,SP005,Synthetic species 005,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000441,SP034,Synthetic species 034,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000442,SP035,Synthetic species 035,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000443,SP011,Synthetic species 011,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000444,SP003,Synthetic species 003,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000445,SP021,Synthetic species 021,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000446,SP018,Synthetic species 018,SITE009,England,farmland,2025-09-24,SUR0044,0
+OBS000447,SP006,Synthetic species 006,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000448,SP034,Synthetic species 034,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000449,SP007,Synthetic species 007,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000450,SP021,Synthetic species 021,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000451,SP027,Synthetic species 027,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000452,SP002,Synthetic species 002,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000453,SP003,Synthetic species 003,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000454,SP039,Synthetic species 039,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000455,SP016,Synthetic species 016,SITE012,Wales,coastal,2025-05-14,SUR0045,47
+OBS000456,SP016,Synthetic species 016,SITE007,Scotland,heathland,2025-09-23,SUR0046,400
+OBS000457,SP026,Synthetic species 026,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000458,SP021,Synthetic species 021,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000459,SP025,Synthetic species 025,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000460,SP020,Synthetic species 020,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000461,SP001,Synthetic species 001,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000462,SP037,Synthetic species 037,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000463,SP015,Synthetic species 015,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000464,SP015,Synthetic species 015,SITE007,Scotland,heathland,2025-09-23,SUR0046,399
+OBS000465,SP027,Synthetic species 027,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000466,SP016,Synthetic species 016,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000467,SP023,Synthetic species 023,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000468,SP004,Synthetic species 004,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000469,SP028,Synthetic species 028,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000470,SP029,Synthetic species 029,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000471,SP020,Synthetic species 020,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000472,SP035,Synthetic species 035,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000473,SP005,Synthetic species 005,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000474,SP014,Synthetic species 014,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000475,SP022,Synthetic species 022,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000476,SP026,Synthetic species 026,SITE006,Northern Ireland,farmland,2025-05-24,SUR0047,188
+OBS000477,SP021,Synthetic species 021,SITE004,Wales,urban,2025-07-29,SUR0048,73
+OBS000478,SP005,Synthetic species 005,SITE004,Wales,urban,2025-07-29,SUR0048,73
+OBS000479,SP026,Synthetic species 026,SITE004,Wales,urban,2025-07-29,SUR0048,73
+OBS000480,SP005,Synthetic species 005,SITE004,Wales,urban,2025-07-29,SUR0048,73
+OBS000481,SP015,Synthetic species 015,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000482,SP040,Synthetic species 040,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000483,SP029,Synthetic species 029,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000484,SP002,Synthetic species 002,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000485,SP010,Synthetic species 010,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000486,SP018,Synthetic species 018,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000487,SP016,Synthetic species 016,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000488,SP009,Synthetic species 009,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000489,SP009,Synthetic species 009,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000490,SP021,Synthetic species 021,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000491,SP012,Synthetic species 012,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000492,SP020,Synthetic species 020,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000493,SP015,Synthetic species 015,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000494,SP030,Synthetic species 030,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000495,SP003,Synthetic species 003,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000496,SP030,Synthetic species 030,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000497,SP015,Synthetic species 015,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000498,SP016,Synthetic species 016,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000499,SP039,Synthetic species 039,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000500,SP036,Synthetic species 036,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000501,SP034,Synthetic species 034,SITE005,England,urban,2025-09-11,SUR0050,266
+OBS000502,SP011,Synthetic species 011,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000503,SP002,Synthetic species 002,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000504,SP008,Synthetic species 008,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000505,SP017,Synthetic species 017,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000506,SP036,Synthetic species 036,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000507,SP011,Synthetic species 011,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000508,SP001,Synthetic species 001,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000509,SP005,Synthetic species 005,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000510,SP017,Synthetic species 017,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000511,SP033,Synthetic species 033,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000512,SP001,Synthetic species 001,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000513,SP033,Synthetic species 033,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000514,SP020,Synthetic species 020,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000515,SP006,Synthetic species 006,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000516,SP004,,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000517,SP036,Synthetic species 036,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000518,SP025,Synthetic species 025,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000519,SP015,Synthetic species 015,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000520,SP015,Synthetic species 015,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000521,SP037,Synthetic species 037,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000522,SP024,Synthetic species 024,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000523,SP030,Synthetic species 030,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000524,SP006,Synthetic species 006,SITE003,Scotland,wetland,2025-08-13,SUR0052,361
+OBS000525,SP022,Synthetic species 022,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000526,SP037,,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000527,SP012,Synthetic species 012,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000528,SP008,Synthetic species 008,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000529,SP023,Synthetic species 023,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000530,SP018,Synthetic species 018,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000531,SP013,Synthetic species 013,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000532,SP011,Synthetic species 011,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000533,SP030,Synthetic species 030,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000534,SP016,Synthetic species 016,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000535,SP035,Synthetic species 035,SITE007,Scotland,heathland,2025-08-12,SUR0053,93
+OBS000536,SP028,Synthetic species 028,SITE009,England,farmland,2025-08-20,SUR0054,79
+OBS000537,SP023,Synthetic species 023,SITE009,England,farmland,2025-08-20,SUR0054,79
+OBS000538,SP035,Synthetic species 035,SITE009,England,farmland,2025-08-20,SUR0054,79
+OBS000539,SP013,Synthetic species 013,SITE009,England,farmland,2025-08-20,SUR0054,79
+OBS000540,SP036,Synthetic species 036,SITE009,England,farmland,2025-08-20,SUR0054,79
+OBS000541,SP038,Synthetic species 038,SITE009,England,farmland,2025-08-20,SUR0054,79
+OBS000542,SP030,Synthetic species 030,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000543,SP025,Synthetic species 025,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000544,SP005,Synthetic species 005,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000545,SP010,Synthetic species 010,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000546,SP011,Synthetic species 011,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000547,SP023,Synthetic species 023,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000548,SP038,Synthetic species 038,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000549,SP020,Synthetic species 020,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000550,SP003,Synthetic species 003,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000551,SP024,Synthetic species 024,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000552,SP017,Synthetic species 017,SITE012,Wales,coastal,2025-05-17,SUR0055,50
+OBS000553,SP026,Synthetic species 026,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000554,SP019,Synthetic species 019,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000555,SP040,Synthetic species 040,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000556,SP014,Synthetic species 014,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000557,SP011,,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000558,SP022,Synthetic species 022,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000559,SP017,Synthetic species 017,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000560,SP018,Synthetic species 018,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000561,SP008,Synthetic species 008,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000562,SP009,Synthetic species 009,SITE006,Northern Ireland,farmland,2025-04-23,SUR0056,299
+OBS000563,SP016,Synthetic species 016,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000564,SP020,Synthetic species 020,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000565,SP039,Synthetic species 039,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000566,SP032,Synthetic species 032,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000567,SP031,Synthetic species 031,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000568,SP001,Synthetic species 001,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000569,SP003,Synthetic species 003,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000570,SP012,Synthetic species 012,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000571,SP032,Synthetic species 032,SITE001,England,woodland,2025-07-29,SUR0057,457
+OBS000572,SP037,Synthetic species 037,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000573,SP012,Synthetic species 012,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000574,SP031,Synthetic species 031,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000575,SP015,Synthetic species 015,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000576,SP006,Synthetic species 006,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000577,SP004,Synthetic species 004,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000578,SP017,Synthetic species 017,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000579,SP037,Synthetic species 037,SITE001,England,woodland,2025-06-26,SUR0058,71
+OBS000580,SP004,Synthetic species 004,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000581,SP018,Synthetic species 018,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000582,SP030,Synthetic species 030,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000583,SP020,Synthetic species 020,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000584,SP003,Synthetic species 003,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000585,SP004,Synthetic species 004,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000586,SP007,Synthetic species 007,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000587,SP017,Synthetic species 017,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000588,SP005,Synthetic species 005,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000589,SP002,Synthetic species 002,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000590,SP026,Synthetic species 026,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000591,SP002,Synthetic species 002,SITE007,Scotland,heathland,2025-04-07,SUR0059,191
+OBS000592,SP038,Synthetic species 038,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000593,SP037,Synthetic species 037,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000594,SP004,Synthetic species 004,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000595,SP001,Synthetic species 001,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000596,SP005,Synthetic species 005,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000597,SP001,Synthetic species 001,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000598,SP014,Synthetic species 014,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000599,SP011,Synthetic species 011,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000600,SP018,Synthetic species 018,SITE009,England,farmland,2025-09-20,SUR0060,177
+OBS000329,SP007,Synthetic species 007,SITE007,Scotland,heathland,2025-04-27,SUR0031,384
+OBS000488,SP009,Synthetic species 009,SITE010,Northern Ireland,heathland,2025-07-13,SUR0049,34
+OBS000006,SP023,Synthetic species 023,SITE001,England,woodland,2025-07-05,SUR0001,0
+OBS000504,SP008,Synthetic species 008,SITE005,England,urban,2025-05-19,SUR0051,
+OBS000028,SP021,Synthetic species 021,SITE003,Scotland,wetland,2025-07-03,SUR0003,25
+OBS000126,SP012,Synthetic species 012,SITE011,Scotland,urban,2025-06-16,SUR0011,107

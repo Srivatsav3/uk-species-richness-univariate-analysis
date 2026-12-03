@@ -1,0 +1,10 @@
+field,type,required,format_or_allowed_values,description
+observation_id,string,yes,OBS + 6 digits,Unique identifier of one observation record
+species_id,string,yes,SP + 3 digits,Stable species identifier; the basis for richness counts
+species_name,string,no,free text,Display name for species_id; blank if unknown
+sampling_site,string,yes,SITE + 3 digits,Site where the survey took place
+region,string,yes,England | Northern Ireland | Scotland | Wales,UK nation containing the site
+habitat_type,string,no,coastal | farmland | grassland | heathland | urban | wetland | woodland,Dominant habitat of the site; blank if not recorded
+observation_date,date,yes,YYYY-MM-DD,Date of the observation
+survey_id,string,yes,SUR + 4 digits,Survey visit; belongs to exactly one site and one date
+survey_effort_minutes,integer,no,whole minutes > 0,"Duration of the whole survey, repeated on each of its rows; blank if not recorded"

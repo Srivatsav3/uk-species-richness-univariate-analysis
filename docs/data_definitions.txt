@@ -1,0 +1,40 @@
+DATA DEFINITIONS
+
+Field types and allowed values are listed in data_dictionary.csv and mirrored
+in src/schema.py.
+
+GRAIN
+One row is one observation of one species during one survey. The same species
+may appear on several rows of a survey.
+
+OPTIONAL FIELDS
+species_name, habitat_type and survey_effort_minutes may be blank. All other
+fields are required. A blank optional field never removes a row from richness.
+
+CONSISTENCY RULES
+- observation_id is unique.
+- A survey_id has one sampling_site, one observation_date and one
+  survey_effort_minutes value.
+- A sampling_site has one region and one habitat_type.
+- A species_id has one species_name.
+
+SITE-LEVEL RICHNESS
+The number of distinct species_id values observed at a sampling_site, over all
+its surveys in the analysis period, after removing duplicate observation_id
+rows. Repeat sightings count once. Richness is not corrected for effort or
+detection probability.
+
+UNIQUE-SURVEY EFFORT
+Effort is a property of a survey, not of an observation row. For each site, take
+one survey_effort_minutes value per distinct survey_id, then sum those values.
+Never sum the column over rows: that multiplies effort by the number of
+observations.
+
+  site_effort = sum over distinct survey_id at the site of survey_effort_minutes
+
+A survey whose effort is blank, zero, negative or conflicting between rows has
+unknown effort. Its observations still count towards richness. Its minutes are
+left out of the sum, and the number of such surveys should be reported with it.
+
+LIMITATION
+A survey with no observations has no row, so it cannot be counted in effort.

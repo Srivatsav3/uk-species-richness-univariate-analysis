@@ -23,6 +23,7 @@ env/
 data/raw/*
 data/processed/*
 data/sample/*
+!data/sample/synthetic_observations.csv
 outputs/figures/*
 outputs/reports/*
 !**/.gitkeep

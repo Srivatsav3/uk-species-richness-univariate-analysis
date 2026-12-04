@@ -1,0 +1,26 @@
+# Settings for src/data_generator.py (large synthetic dataset).
+# Unknown or missing keys are errors.
+
+[dataset]
+seed = 20261204
+sites = 120
+species = 150
+surveys_per_site = 6 # the same for every site
+observations = 12000 # baseline rows; every survey gets at least one
+start_date = 2025-04-01
+end_date = 2025-09-30
+
+[effort]
+baseline_minutes = 60
+tolerance = 0.10 # survey effort is within +/- 10% of the baseline
+
+# Fraction of baseline rows given each defect, except negative_effort_rate,
+# which is a fraction of surveys (applied to every row of the survey).
+[defects]
+missing_value_rate = 0.02
+duplicate_row_rate = 0.01
+conflicting_observation_id_rate = 0.005
+conflicting_species_id_rate = 0.005
+bad_date_rate = 0.01
+negative_effort_rate = 0.02
+formatting_rate = 0.02

@@ -1,0 +1,83 @@
+# Settings for src/occurrence_loader.py (real GBIF / NBN Atlas occurrence data).
+# Unknown or missing keys are errors. Raw files live in data/raw/ (ignored by Git).
+
+[source]
+adapter = "gbif"                     # "gbif" or "nbn": a table under [adapters]
+file = "data/raw/gbif_occurrences.csv"
+
+# Fill in when you download the file. Loading real data is refused while any
+# value is blank (tests and dry runs can opt out).
+[provenance]
+source_name = ""   # e.g. "GBIF.org" or "NBN Atlas"
+source_url = ""    # download page or API query URL
+download_date = "" # YYYY-MM-DD
+license = ""       # e.g. "CC BY 4.0" (GBIF downloads may mix CC0, CC BY, CC BY-NC)
+attribution = ""   # required citation text, including the download DOI if any
+scope = ""         # taxa, area, years and filters used for the download
+
+# Every record is placed in one square cell of a single projected grid, so
+# sites are defined the same way for both sources.
+[grid]
+crs = "EPSG:27700" # British National Grid
+cell_size_m = 10000
+
+[filters]
+# Records must fall in this box (UK incl. Northern Ireland and Shetland).
+min_latitude = 49.8
+max_latitude = 60.9
+min_longitude = -8.7
+max_longitude = 1.8
+# Drop records whose coordinate uncertainty radius exceeds this (metres).
+max_coordinate_uncertainty_m = 5000
+keep_missing_uncertainty = true
+
+# Column names map the loader's logical fields to the file header. Required:
+# observation_id, species_id, species_name, taxon_rank, latitude, longitude.
+# Optional fields may be "" when the file has no such column.
+
+[adapters.gbif]
+# GBIF "simple" download: tab-delimited, unquoted, despite the .csv extension.
+delimiter = "tab" # "tab", "comma" or "auto"
+quoting = "none"  # "none" or "minimal"
+encoding = "utf-8"
+# speciesKey/species are already rolled up to species for infraspecific records.
+species_ranks = ["SPECIES", "SUBSPECIES", "VARIETY", "FORM"]
+absent_values = ["ABSENT"]
+country_values = ["GB"]
+date_formats = [] # ISO 8601 dates and same-day ranges are always accepted
+
+[adapters.gbif.columns]
+observation_id = "gbifID"
+species_id = "speciesKey"
+species_name = "species"
+taxon_rank = "taxonRank"
+latitude = "decimalLatitude"
+longitude = "decimalLongitude"
+coordinate_uncertainty = "coordinateUncertaintyInMeters"
+event_date = "eventDate"
+country = "countryCode"
+occurrence_status = "occurrenceStatus"
+region = "stateProvince"
+
+[adapters.nbn]
+# NBN Atlas CSV download. Check these headers against your file and edit.
+delimiter = "comma"
+quoting = "minimal"
+encoding = "utf-8-sig"
+species_ranks = ["species", "subspecies"]
+absent_values = ["absent"]
+country_values = ["United Kingdom", "England", "Scotland", "Wales", "Northern Ireland"]
+date_formats = ["%d/%m/%Y"]
+
+[adapters.nbn.columns]
+observation_id = "Occurrence ID"
+species_id = "Species ID (TVK)"
+species_name = "Scientific name"
+taxon_rank = "Taxon Rank"
+latitude = "Latitude (WGS84)"
+longitude = "Longitude (WGS84)"
+coordinate_uncertainty = "Coordinate uncertainty (m)"
+event_date = "Start date"
+country = "Country"
+occurrence_status = "Occurrence status"
+region = "State/Province"

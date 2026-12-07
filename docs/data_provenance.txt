@@ -17,12 +17,39 @@ The sample contains defects for testing data-quality handling, controlled by
 an observation_id), and surveys with blank, zero or negative, or conflicting
 effort. Set enabled = false to generate clean data.
 
-REAL DATA
-No real data is included. data/raw/ and data/processed/ are ignored by Git.
-The MIT license does not cover third-party data. Before adding a dataset,
-record here:
-  - source name and URL
-  - publisher or rights holder
-  - license and required attribution
-  - download date and version
-  - any restrictions on redistribution or on sensitive species locations
+REAL DATA (GBIF / NBN ATLAS OCCURRENCES)
+Status:     No real file has been obtained yet. Downloading is a manual step.
+Record:     Provenance is recorded in [provenance] of config/occurrence.toml:
+            source_name, source_url, download_date (YYYY-MM-DD), license,
+            attribution (citation text and download DOI) and scope (taxa,
+            area, years, filters). src/occurrence_loader.py refuses to load
+            real data while any of these is blank.
+Storage:    Put the extracted table in data/raw/ (ignored by Git). Outputs go
+            to data/processed/ (ignored). Never commit third-party data.
+License:    The MIT license does not cover third-party data. GBIF downloads
+            can mix CC0, CC BY and CC BY-NC records: keep the most restrictive
+            terms and cite the download DOI. NBN Atlas records carry the
+            licence chosen by each data partner.
+Sensitive:  Some records are blurred or withheld for sensitive species; their
+            coordinate uncertainty is large and the loader may drop them.
+
+HOW TO OBTAIN A FILE
+GBIF:  gbif.org > Occurrences > filter Country = United Kingdom, a taxon,
+       Occurrence status = present, Has coordinate = true > Download >
+       "Simple" (tab-delimited). Extract the .csv from the zip into data/raw/
+       and set [source] adapter = "gbif" and file to its path.
+NBN:   records.nbnatlas.org > search > Download > CSV. Extract into data/raw/,
+       set adapter = "nbn", and check [adapters.nbn.columns] against the
+       header, since NBN column labels can differ between exports.
+Run:   python -m src.occurrence_loader
+
+WHAT THE LOADER GUARANTEES
+- Only species-level presence records inside the UK box (and with a UK
+  country value, where the file has one) are kept.
+- species_id is the source's own key, prefixed by source (gbif:, nbn:), so
+  keys from different sources are never mixed; one ID must have one name.
+- sampling_site is a square cell of [grid] (default 10 km British National
+  Grid), the same definition for every source.
+- habitat_type, survey_id and survey_effort_minutes are left blank. Occurrence
+  data has no survey effort or habitat; they are never inferred.
+- Every dropped record is counted by reason in the load report.

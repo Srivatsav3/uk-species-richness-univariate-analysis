@@ -1,0 +1,6 @@
+﻿"Occurrence ID","Scientific name","Common name","Taxon Rank","Species ID (TVK)","Latitude (WGS84)","Longitude (WGS84)","Coordinate uncertainty (m)","Start date","Country","State/Province","Occurrence status","Licence"
+"N1","Synthetica alpha","Alpha, the common one","species","SYNTVK0000000001","51.50","-0.12","100","14/05/2023","United Kingdom","England","present","CC-BY"
+"N2","Synthetica delta","Delta","species","SYNTVK0000000004","55.95","-3.19","2000","01/07/2022","Scotland","Scotland","present","CC-BY"
+"N3","Synthetica","","genus","SYNTVK0000000009","51.50","-0.12","100","14/05/2023","United Kingdom","England","present","CC-BY"
+"N4","Synthetica delta","Delta","species","SYNTVK0000000004","55.95","-3.19","100","14/05/2023","United Kingdom","Scotland","absent","CC-BY"
+"N6","Synthetica delta","Delta","species","SYNTVK0000000004","52.95","-1.15","","2023","United Kingdom","England","present","CC-BY"

@@ -1,0 +1,12 @@
+gbifID	occurrenceID	species	taxonRank	scientificName	countryCode	stateProvince	occurrenceStatus	decimalLatitude	decimalLongitude	coordinateUncertaintyInMeters	eventDate	speciesKey	license
+1001	syn-1	Synthetica alpha	SPECIES	Synthetica alpha Doe, 1900	GB	England	PRESENT	51.75	-1.25	100	2023-05-14	9000001	CC0_1_0
+1002	syn-2	Synthetica alpha	SUBSPECIES	Synthetica alpha minor	GB	England	PRESENT	51.76	-1.26	250	2023-06-01T09:30:00	9000001	CC_BY_4_0
+1003	syn-3		GENUS	Synthetica	GB	England	PRESENT	51.70	-1.20	100	2023-05-14		CC0_1_0
+1004	syn-4	Synthetica beta	SPECIES	Synthetica beta	GB	Wales	ABSENT	52.40	-3.90	100	2023-05-14	9000002	CC0_1_0
+1005	syn-5	Synthetica beta	SPECIES	Synthetica beta	IE		PRESENT	53.30	-6.26	100	2023-05-14	9000002	CC0_1_0
+1006	syn-6	Synthetica beta	SPECIES	Synthetica beta	GB		PRESENT	48.00	-1.25	100	2023-05-14	9000002	CC0_1_0
+1007	syn-7	Synthetica beta	SPECIES	Synthetica beta	GB	Wales	PRESENT	52.40	-3.90	20000	2023-05-14	9000002	CC0_1_0
+1008	syn-8	Synthetica beta	SPECIES	Synthetica "beta" var.	GB	Scotland	PRESENT	56.00	-3.50		2023-05-01/2023-05-31	9000002	CC0_1_0
+1001	syn-1	Synthetica alpha	SPECIES	Synthetica alpha Doe, 1900	GB	England	PRESENT	51.75	-1.25	100	2023-05-14	9000001	CC0_1_0
+1010	syn-10	Synthetica gamma	SPECIES	Synthetica gamma	GB	England	PRESENT	abc	-1.25	100	2023-05-14	9000003	CC0_1_0
+1011	syn-11	Synthetica gamma	SPECIES	Synthetica gamma	GB	Northern Ireland	PRESENT	54.60	-5.93	50	2022-08-20	9000003	CC_BY_NC_4_0

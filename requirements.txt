@@ -34,6 +34,7 @@ certifi==2026.11.20
     # via
     #   httpcore
     #   httpx
+    #   pyproj
     #   requests
 cffi==2.1.1
     # via argon2-cffi-bindings
@@ -291,6 +292,8 @@ pygments==2.21.0
     #   pytest
 pyparsing==3.3.3
     # via matplotlib
+pyproj==3.7.2
+    # via -r requirements.in
 pytest==9.2.0
     # via
     #   -r requirements.in

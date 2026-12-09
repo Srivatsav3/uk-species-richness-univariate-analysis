@@ -38,3 +38,42 @@ left out of the sum, and the number of such surveys should be reported with it.
 
 LIMITATION
 A survey with no observations has no row, so it cannot be counted in effort.
+
+DATA QUALITY CHECKS
+Implemented in src/data_quality.py; run with python -m src.data_quality. Each
+finding has a check name, severity, the 1-based data row (as in the defect
+manifest), the field and the value. Nothing is repaired.
+
+Required vs optional
+- A blank required field (observation_id, species_id, sampling_site, region,
+  observation_date, survey_id) is an error: missing_essential.
+- A blank optional field (species_name, habitat_type, survey_effort_minutes)
+  is not a defect. If the whole column is blank the dataset does not provide
+  it ("not provided" in the completeness table, no per-row findings). Sporadic
+  blanks in a filled column are reported as info: optional_absent.
+
+Checks
+- exact_duplicate: row identical to an earlier row (the copy is flagged).
+- conflicting_id: one observation_id on records with different content (both
+  flagged, since either could be the wrong one).
+- species_name_conflict, site_region_conflict, site_habitat_conflict,
+  survey_site_conflict, survey_date_conflict, survey_effort_conflict: a row
+  disagrees with the usual value for its species, site or survey (ties are
+  broken by sort order).
+- inconsistent_format: same value as usual apart from case or spacing.
+- padded_value: leading or trailing whitespace.
+- invalid_date (not a real date), date_format (real date not written
+  YYYY-MM-DD), date_out_of_range (valid date outside the study period).
+- non_positive_effort, effort_format (e.g. "58 mins"), invalid_effort,
+  effort_out_of_range (outside the plausible range).
+
+Survey effort status (per survey): usable, absent, conflicting, non_positive,
+out_of_range or malformed. Only usable surveys belong in unique-survey effort.
+
+Manifest comparison
+For generated data, every injected defect in defect_manifest.csv should be
+caught by its expected check on the same row (and field where one applies),
+the clean baseline should have no findings, and no findings should fall on rows
+the manifest does not explain. Reports are written to outputs/reports/
+data_quality/ (ignored by Git).
+

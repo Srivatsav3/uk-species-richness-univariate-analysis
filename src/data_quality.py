@@ -141,11 +141,11 @@ def prepare(frame: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def _blank(series: pd.Series) -> pd.Series:
+def is_blank(series: pd.Series) -> pd.Series:
     return series.str.strip().eq("")
 
 
-def _normalise(series: pd.Series) -> pd.Series:
+def normalise_text(series: pd.Series) -> pd.Series:
     return series.str.strip().str.replace(r"\s+", " ", regex=True).str.casefold()
 
 
@@ -166,7 +166,7 @@ def _finding(df, mask, check, field="", detail="") -> pd.DataFrame | None:
     )
 
 
-def _effort_parts(df: pd.DataFrame) -> pd.DataFrame:
+def effort_parts(df: pd.DataFrame) -> pd.DataFrame:
     """Classify each effort value: blank, int, unit, or invalid (plus the number)."""
     text = df["survey_effort_minutes"].str.strip()
     plain = text.str.fullmatch(r"-?\d+").fillna(False)
@@ -182,7 +182,7 @@ def _effort_parts(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"kind": kind, "number": number})
 
 
-def _date_parts(df: pd.DataFrame) -> pd.DataFrame:
+def date_parts(df: pd.DataFrame) -> pd.DataFrame:
     """Classify each date: blank, iso, dayfirst or invalid (plus the parsed date)."""
     text = df["observation_date"].str.strip()
     iso_shape = text.str.fullmatch(r"\d{4}-\d{2}-\d{2}").fillna(False)
@@ -196,19 +196,19 @@ def _date_parts(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"kind": kind, "date": iso})
 
 
-def _dependent(df, key, field, conflict_check, eligible=None):
-    """Rows whose `field` disagrees with the usual value for the same `key`.
+def usual_values(df, key, field, eligible=None) -> pd.DataFrame:
+    """The usual value of `field` for each `key`, for rows where both are filled.
 
-    Returns (conflicts, variants): conflicts differ in content, variants only in
-    case or spacing from the usual spelling.
+    Returns a frame indexed like `df` (eligible rows only) with `norm` (the value
+    normalised for case and spacing), `usual` (the most common spelling of the
+    most common normalised value) and `is_usual` (True when `norm` matches it).
+    Ties are broken by sort order, so the result is deterministic.
     """
-    ok = ~_blank(df[key]) & ~_blank(df[field])
+    ok = ~is_blank(df[key]) & ~is_blank(df[field])
     if eligible is not None:
         ok &= eligible
     sub = df.loc[ok, [key, field]].copy()
-    if sub.empty:
-        return [], set()
-    sub["norm"] = _normalise(sub[field])
+    sub["norm"] = normalise_text(sub[field])
     counts = (
         sub.groupby([key, "norm"])
         .size()
@@ -217,9 +217,9 @@ def _dependent(df, key, field, conflict_check, eligible=None):
         .sort_values([key, "n", "norm"], ascending=[True, False, True])
     )
     sub["usual_norm"] = sub[key].map(counts.drop_duplicates(key).set_index(key)["norm"])
-    is_usual = sub["norm"] == sub["usual_norm"]
+    sub["is_usual"] = sub["norm"] == sub["usual_norm"]
     raw = (
-        sub[is_usual]
+        sub[sub["is_usual"]]
         .groupby([key, field])
         .size()
         .rename("n")
@@ -227,6 +227,19 @@ def _dependent(df, key, field, conflict_check, eligible=None):
         .sort_values([key, "n", field], ascending=[True, False, True])
     )
     sub["usual"] = sub[key].map(raw.drop_duplicates(key).set_index(key)[field])
+    return sub[[key, field, "norm", "usual", "is_usual"]]
+
+
+def _dependent(df, key, field, conflict_check, eligible=None):
+    """Rows whose `field` disagrees with the usual value for the same `key`.
+
+    Returns (conflicts, variants): conflicts differ in content, variants only in
+    case or spacing from the usual spelling.
+    """
+    sub = usual_values(df, key, field, eligible)
+    if sub.empty:
+        return [], set()
+    is_usual = sub["is_usual"]
     detail = key + " " + sub[key] + " is usually '" + sub["usual"] + "'"
     found = []
     conflict = _finding(df, df.index.isin(sub.index[~is_usual]), conflict_check, field)
@@ -250,9 +263,9 @@ def find_issues(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
     found: list[pd.DataFrame | None] = []
 
     for field in ESSENTIAL:
-        found.append(_finding(df, _blank(df[field]), "missing_essential", field))
+        found.append(_finding(df, is_blank(df[field]), "missing_essential", field))
     for field in OPTIONAL:
-        blank = _blank(df[field])
+        blank = is_blank(df[field])
         if not blank.all():  # an empty column is "not provided", not a defect
             found.append(_finding(df, blank, "optional_absent", field))
 
@@ -272,7 +285,7 @@ def find_issues(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
     )
 
     distinct = df[~duplicate]
-    shared = distinct["observation_id"].duplicated(keep=False) & ~_blank(
+    shared = distinct["observation_id"].duplicated(keep=False) & ~is_blank(
         distinct["observation_id"]
     )
     found.append(
@@ -285,7 +298,7 @@ def find_issues(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
         )
     )
 
-    dates, efforts = _date_parts(df), _effort_parts(df)
+    dates, efforts = date_parts(df), effort_parts(df)
     variants: set[tuple[int, str]] = set()
     for key, field, check, eligible in (
         ("species_id", "species_name", "species_name_conflict", None),
@@ -310,7 +323,7 @@ def find_issues(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
         variants |= cells
 
     for field in FIELD_NAMES:
-        padded = ~_blank(df[field]) & df[field].ne(df[field].str.strip())
+        padded = ~is_blank(df[field]) & df[field].ne(df[field].str.strip())
         padded &= ~pd.Series([(i, field) in variants for i in df.index], index=df.index)
         found.append(_finding(df, padded, "padded_value", field))
 
@@ -369,7 +382,7 @@ def completeness_table(frame: pd.DataFrame) -> pd.DataFrame:
     df = prepare(frame)
     rows = []
     for f in FIELDS:
-        blank = int(_blank(df[f.name]).sum())
+        blank = int(is_blank(df[f.name]).sum())
         if f.required:
             status = "complete" if blank == 0 else "defect: required value missing"
         elif blank == len(df):
@@ -393,10 +406,10 @@ def completeness_table(frame: pd.DataFrame) -> pd.DataFrame:
 def survey_effort_status(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
     """One row per survey: is its effort usable for unique-survey effort sums?"""
     df = prepare(frame)
-    parts = _effort_parts(df)
+    parts = effort_parts(df)
     df = df.assign(kind=parts["kind"], number=parts["number"])
     rows = []
-    for survey, group in df[~_blank(df["survey_id"])].groupby("survey_id", sort=True):
+    for survey, group in df[~is_blank(df["survey_id"])].groupby("survey_id", sort=True):
         valid = group["number"].dropna()
         distinct = sorted(set(valid))
         if (group["kind"] == "blank").all():

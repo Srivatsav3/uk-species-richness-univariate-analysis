@@ -77,3 +77,39 @@ the clean baseline should have no findings, and no findings should fall on rows
 the manifest does not explain. Reports are written to outputs/reports/
 data_quality/ (ignored by Git).
 
+DATA CLEANING
+Implemented in src/data_cleaning.py; run with python -m src.data_cleaning. The
+raw files are never modified. Every raw row ends up in exactly one place:
+cleaned, removed (exact duplicate) or quarantined (held back unchanged).
+
+Removed: an exact duplicate of an earlier row; the first copy stays. Repeat
+sightings of a species in a survey have different observation_ids, so they are
+real observations and are kept.
+
+Quarantined, with the reason recorded:
+- a blank required field (missing_essential)
+- an observation_id on records with different content (conflicting_id), all of
+  them, because the checks cannot tell which is wrong; this also holds back the
+  one correct record whose ID was reused
+- species, site or survey metadata that disagrees with the usual value
+- invalid or out-of-period dates, and day-first dates that disagree with the
+  survey's other rows (ambiguous_date_format)
+- zero, negative, non-numeric or implausible effort; with --effort-policy blank
+  the observation is kept instead and only the effort is blanked
+- a region that is not one of the four UK nations (invalid_region)
+
+Fixed and logged cell by cell: whitespace, the spelling of regions and
+habitats, species names that differ from the usual name only by case or
+spacing, day-first dates that match the survey, and effort written with a unit.
+
+Never done: imputing or inferring values. Blank optional metadata
+(species_name, habitat_type, survey_effort_minutes) stays blank. Habitat values
+outside the schema list are kept as written and listed in the summary.
+
+Outputs (data/processed/cleaning/, ignored by Git): observations_cleaned.csv,
+observations_rejects.csv (raw values, disposition and reasons),
+cleaning_reasons.csv (one line per removal, quarantine reason or fix, with the
+before and after values), cleaning_counts.csv and cleaning_summary.json. For
+generated data, cleaning_validation.csv compares the result with the clean
+baseline and the defect manifest.
+

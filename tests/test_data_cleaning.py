@@ -463,3 +463,45 @@ def test_default_config_uses_project_bounds():
     config = default_cleaning_config()
     assert config.effort_policy == "quarantine"
     assert config.quality.start_date == date(2025, 4, 1)
+
+
+# --- rows that are invalid and also duplicated or otherwise held back ---------------
+
+
+def test_a_duplicate_of_an_invalid_row_is_removed_not_double_counted():
+    frame = make_frame({(0, "region"): ""})
+    frame = pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
+    result = clean(frame, CONFIG)
+    assert reasons_for(result, "quarantined") == {(1, "missing_essential")}
+    assert reasons_for(result, "removed") == {(6, "exact_duplicate")}
+
+
+def test_duplicate_of_an_unrecognised_region_is_only_removed():
+    frame = make_frame(region="Atlantis")
+    frame = pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
+    result = clean(frame, CONFIG)
+    assert (6, "invalid_region") not in reasons_for(result, "quarantined")
+    assert (6, "exact_duplicate") in reasons_for(result, "removed")
+
+
+def test_day_first_date_on_an_already_rejected_row_is_left_alone():
+    edits = {(0, "observation_date"): "01/05/2025", (0, "species_id"): ""}
+    result = clean(make_frame(edits), CONFIG)
+    assert reasons_for(result, "quarantined") == {(1, "missing_essential")}
+    assert reasons_for(result, "normalized") == set()
+
+
+def test_blank_policy_does_not_blank_a_row_that_is_rejected_anyway():
+    edits = {(0, "survey_effort_minutes"): "-30", (0, "species_id"): ""}
+    result = clean(make_frame(edits), CleaningConfig(QUALITY, "blank"))
+    assert reasons_for(result, "blanked") == set()
+    assert reasons_for(result, "quarantined") == {(1, "missing_essential")}
+
+
+def test_validation_rejects_an_unknown_defect_type(generated_pair):
+    manifest = generated_pair["manifest"].copy()
+    manifest.loc[manifest.index[0], "defect_type"] = "cosmic_rays"
+    with pytest.raises(ValueError, match="unknown defect type"):
+        validate_cleaning(
+            generated_pair["result"], generated_pair["baseline"], manifest
+        )

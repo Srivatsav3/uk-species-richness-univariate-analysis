@@ -539,8 +539,11 @@ def _assign_grid(
 
 
 def _check_species_identity(frame: pd.DataFrame) -> None:
-    names = frame.dropna(subset=["species_name"]).groupby("species_id")["species_name"]
-    conflicts = names.nunique()
+    """One species_id, one name. Names differing only by case or spacing are
+    spelling variants, not a conflict: data cleaning normalises them."""
+    named = frame.dropna(subset=["species_name"])
+    spelling = named["species_name"].str.split().str.join(" ").str.casefold()
+    conflicts = spelling.groupby(named["species_id"]).nunique()
     conflicts = sorted(conflicts[conflicts > 1].index)
     if conflicts:
         raise OccurrenceLoadError(

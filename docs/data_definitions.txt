@@ -106,6 +106,37 @@ Never done: imputing or inferring values. Blank optional metadata
 (species_name, habitat_type, survey_effort_minutes) stays blank. Habitat values
 outside the schema list are kept as written and listed in the summary.
 
+Profiles. The checks and cleaning take a profile:
+- synthetic (default): the project schema. survey_id, region and
+  observation_date are required, dates must fall in the study period
+  (config/generator.toml) and effort in the plausible range (config/default.toml).
+- occurrence (--profile occurrence --input <loader CSV>): for GBIF / NBN data
+  from src/occurrence_loader.py. Occurrence records have no survey, effort or
+  habitat, so only observation_id, species_id and sampling_site are required;
+  region, date, survey_id, habitat_type and survey_effort_minutes are optional
+  and stay blank if the source gave none. There are no study-period or effort
+  bounds, and a grid cell may hold records from more than one region, so the
+  site-region and site-habitat rules are off. Duplicate and conflicting IDs,
+  species identity, impossible dates and unrecognised regions are still checked.
+  Without this profile every real record would be rejected as missing a
+  survey_id. Only the schema columns are written to the cleaned file; the
+  loader's own CSV keeps coordinates and the source.
+
+Count reconciliation. For every run:
+  raw rows = cleaned + removed duplicates + quarantined
+For generated data this ties to the inputs and the defect manifest:
+  defective rows = baseline rows + duplicate_row entries
+  removed        = duplicate_row entries
+  quarantined    = rows from conflicting_observation_id, conflicting_species_id,
+                   bad_date and negative_effort entries, blank required fields,
+                   plus the record whose ID was reused
+  cleaned        = baseline rows - the baseline rows behind those quarantines
+  normalised cells = formatting entries (by field), and blank optional cells
+                   preserved = missing_value entries on optional fields.
+For real files the chain is: rows read = exact repeats + loader drops + loaded,
+and loaded = cleaned + removed + quarantined. Cleaning is idempotent: cleaning
+the cleaned output again changes and rejects nothing.
+
 Outputs (data/processed/cleaning/, ignored by Git): observations_cleaned.csv,
 observations_rejects.csv (raw values, disposition and reasons),
 cleaning_reasons.csv (one line per removal, quarantine reason or fix, with the

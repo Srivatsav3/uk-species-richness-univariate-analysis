@@ -1,0 +1,18 @@
+gbifID	occurrenceID	species	taxonRank	scientificName	countryCode	stateProvince	occurrenceStatus	decimalLatitude	decimalLongitude	coordinateUncertaintyInMeters	eventDate	speciesKey	license
+2001	syn-2001	Synthetica alpha	SPECIES	Synthetica alpha	GB	England	PRESENT	51.75	-1.25	50	2024-05-01	9100001	CC0_1_0
+2002	syn-2002	Synthetica alpha	SPECIES	Synthetica alpha	GB	England	PRESENT	51.76	-1.26	50	2024-05-08	9100001	CC0_1_0
+2003	syn-2003	Synthetica alpha	SPECIES	Synthetica alpha	GB	England	PRESENT	51.74	-1.24	50	2024-05-08	9100001	CC0_1_0
+2004	syn-2004	Synthetica alpha	SPECIES	Synthetica alpha	GB	England	PRESENT	52.50	-1.90	50	2024-06-01	9100001	CC0_1_0
+2005	syn-2005	Synthetica beta	SPECIES	Synthetica beta	GB	England	PRESENT	52.35	-3.05	50	2024-04-02	9100002	CC0_1_0
+2006	syn-2006	Synthetica beta	SPECIES	Synthetica beta	GB	Wales	PRESENT	52.35	-3.05	50	2024-04-03	9100002	CC0_1_0
+2007	syn-2007	Synthetica gamma	SPECIES	Synthetica gamma	GB	England	PRESENT	53.40	-2.20	50	2024-07-01	9100003	CC0_1_0
+2008	syn-2008	Synthetica gamma	SPECIES	Synthetica gamma	GB	England	PRESENT	53.41	-2.21	50	2024-07-02	9100003	CC0_1_0
+2009	syn-2009	Synthetica gamma	SPECIES	Synthetica gamma	GB	England	PRESENT	53.42	-2.22	50	2024-07-03	9100003	CC0_1_0
+2010	syn-2010	Synthetica gamma	SPECIES	Synthetica gamma	GB	England	PRESENT	53.40	-2.20	50	2024-07-04	9100003	CC0_1_0
+2011	syn-2011	Synthetica alpha	SPECIES	Synthetica alpha	GB	England	PRESENT	51.75	-1.25	50	2024-05-01/2024-05-31	9100001	CC0_1_0
+2012	syn-2012	Synthetica alpha	SPECIES	Synthetica alpha	GB		PRESENT	51.75	-1.25	50	2024	9100001	CC0_1_0
+2001	syn-2001	Synthetica alpha	SPECIES	Synthetica alpha	GB	England	PRESENT	51.75	-1.25	50	2024-05-01	9100001	CC0_1_0
+2013	syn-2013	Synthetica beta	SPECIES	Synthetica beta	GB	England	ABSENT	52.40	-3.90	50	2024-04-02	9100002	CC0_1_0
+2014	syn-2014		GENUS		GB	England	PRESENT	52.40	-3.90	50	2024-04-02		CC0_1_0
+2015	syn-2015	Synthetica beta	SPECIES	Synthetica beta	IE	England	PRESENT	53.30	-6.26	50	2024-04-02	9100002	CC0_1_0
+2016	syn-2016	Synthetica beta	SPECIES	Synthetica beta	GB	England	PRESENT	52.40	-3.90	30000	2024-04-02	9100002	CC0_1_0

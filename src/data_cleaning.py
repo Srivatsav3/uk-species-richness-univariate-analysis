@@ -44,6 +44,7 @@ from src.data_quality import (
     find_issues,
     is_blank,
     normalise_text,
+    occurrence_quality_config,
     prepare,
     read_table,
     usual_values,
@@ -101,7 +102,19 @@ class CleaningConfig:
 
 
 def default_cleaning_config(effort_policy: str = "quarantine") -> CleaningConfig:
+    """For the synthetic dataset: study period and effort range from the config."""
     return CleaningConfig(default_quality_config(), effort_policy)
+
+
+def occurrence_cleaning_config(effort_policy: str = "quarantine") -> CleaningConfig:
+    """For GBIF / NBN data from the occurrence loader (no study period)."""
+    return CleaningConfig(occurrence_quality_config(), effort_policy)
+
+
+PROFILES = {
+    "synthetic": default_cleaning_config,
+    "occurrence": occurrence_cleaning_config,
+}
 
 
 @dataclass
@@ -311,7 +324,7 @@ def count_table(result: CleaningResult, removed: int, quarantined: int) -> pd.Da
     for action in ("normalized", "blanked"):
         by_reason = reasons[reasons["action"] == action].groupby("reason").size()
         rows += [(f"{action}_cells", reason, int(n)) for reason, n in by_reason.items()]
-    for field in OPTIONAL:
+    for field in result.config.quality.optional_fields:
         blank = int(is_blank(result.cleaned[field]).sum())
         rows.append(("optional_blank_preserved", field, blank))
     rows.append(
@@ -544,8 +557,21 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--effort-policy", choices=EFFORT_POLICIES, default="quarantine"
     )
+    parser.add_argument(
+        "--profile",
+        choices=list(PROFILES),
+        default="synthetic",
+        help="'occurrence' for loader output from GBIF / NBN (needs --input)",
+    )
     args = parser.parse_args(argv)
 
+    if args.profile == "occurrence" and (
+        args.input is None or args.baseline or args.manifest
+    ):
+        raise SystemExit(
+            "--profile occurrence needs --input (the loader's CSV) "
+            "and has no baseline or manifest to validate against"
+        )
     defaults = args.input is None
     input_file = args.input or RAW_DIR / DEFECTIVE_FILE
     baseline_file = args.baseline or (RAW_DIR / BASELINE_FILE if defaults else None)
@@ -556,7 +582,7 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(f"not found: {path}\nRun: python -m src.data_generator")
 
     before = sha256(input_file)
-    result = clean(read_table(input_file), default_cleaning_config(args.effort_policy))
+    result = clean(read_table(input_file), PROFILES[args.profile](args.effort_policy))
     validation = (
         validate_cleaning(result, read_table(baseline_file), read_table(manifest_file))
         if validate

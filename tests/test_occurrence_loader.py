@@ -350,3 +350,109 @@ def test_raw_occurrence_files_are_ignored_by_git():
 def test_replace_keeps_config_frozen(raw_config):
     config = make_config(raw_config)
     assert replace(config, adapter="nbn").active_adapter.name == "nbn"
+
+
+# --- more error paths and the command line --------------------------------------
+
+
+def test_config_file_errors(tmp_path):
+    with pytest.raises(ConfigError, match="not found"):
+        load_occurrence_config(tmp_path / "absent.toml")
+    bad = tmp_path / "bad.toml"
+    bad.write_text("[source\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match="invalid TOML"):
+        load_occurrence_config(bad)
+
+
+def test_auto_delimiter_needs_more_than_one_column(raw_config, tmp_path):
+    raw_config["adapters"]["gbif"]["delimiter"] = "auto"
+    path = _write(tmp_path, "onlyonecolumn\nvalue\n")
+    with pytest.raises(OccurrenceLoadError, match="cannot detect delimiter"):
+        load_occurrences(parse_occurrence_config(raw_config), path)
+
+
+def test_blank_lines_are_skipped(raw_config, tmp_path):
+    lines = GBIF_FILE.read_text(encoding="utf-8").splitlines()
+    text = "\n".join([lines[0], "", *lines[1:]]) + "\n\n"
+    frame, _ = load_occurrences(make_config(raw_config), _write(tmp_path, text))
+    assert len(frame) == 4
+
+
+def test_bad_quoting_is_reported_as_malformed(raw_config, tmp_path):
+    text = NBN_FILE.read_text(encoding="utf-8-sig").replace('"N1"', '"N1"x', 1)
+    path = _write(tmp_path, text, encoding="utf-8-sig")
+    with pytest.raises(OccurrenceLoadError, match="malformed"):
+        load_occurrences(make_config(raw_config, "nbn"), path)
+
+
+def test_blank_species_key_and_bad_uncertainty_are_dropped(raw_config, tmp_path):
+    def edit(lines):
+        rows = [line.split("\t") for line in lines]
+        columns = rows[0]
+        keyed, bad, negative = (list(rows[1]) for _ in range(3))
+        keyed[0], bad[0], negative[0] = "2001", "2002", "2003"
+        keyed[columns.index("speciesKey")] = ""
+        bad[columns.index("coordinateUncertaintyInMeters")] = "abc"
+        negative[columns.index("coordinateUncertaintyInMeters")] = "-5"
+        return ["\t".join(r) for r in (*rows, keyed, bad, negative)]
+
+    _, report = load_occurrences(
+        make_config(raw_config), _write(tmp_path, _gbif_text(edit))
+    )
+    assert report.dropped["missing_species_id"] == 1
+    assert report.dropped["invalid_uncertainty"] == 2
+
+
+def test_file_with_only_dropped_records_gives_an_empty_table(raw_config, tmp_path):
+    lines = GBIF_FILE.read_text(encoding="utf-8").splitlines()
+    absent = [lines[0], *[line for line in lines[1:] if "ABSENT" in line]]
+    frame, report = load_occurrences(
+        make_config(raw_config), _write(tmp_path, "\n".join(absent) + "\n")
+    )
+    assert frame.empty and tuple(frame.columns) == OUTPUT_COLUMNS
+    assert report.rows_kept == 0 and report.grid_cells == 0
+
+
+def _config_file(tmp_path):
+    text = DEFAULT_CONFIG.read_text(encoding="utf-8")
+    for key in ("source_name", "source_url", "license", "attribution", "scope"):
+        text = re.sub(rf'^{key} = ""', f'{key} = "fixture"', text, flags=re.M)
+    text = re.sub(
+        r'^download_date = ""', 'download_date = "2026-01-01"', text, flags=re.M
+    )
+    path = tmp_path / "occurrence.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_cli_writes_processed_table_and_report(tmp_path, monkeypatch, capsys):
+    import json
+
+    from src import occurrence_loader
+
+    monkeypatch.setattr(occurrence_loader, "ROOT", tmp_path)
+    occurrence_loader.main(
+        ["--config", str(_config_file(tmp_path)), "--file", str(GBIF_FILE)]
+    )
+    out = tmp_path / "data" / "processed"
+    table = pd.read_csv(out / "occurrences_gbif.csv", dtype=str)
+    assert len(table) == 4
+    report = json.loads(
+        (out / "occurrences_gbif_report.json").read_text(encoding="utf-8")
+    )
+    assert report["report"]["rows_kept"] == 4
+    assert report["provenance"]["license"] == "fixture"
+    assert '"rows_kept": 4' in capsys.readouterr().out
+
+
+def test_cli_adapter_override(tmp_path, monkeypatch):
+    from src import occurrence_loader
+
+    monkeypatch.setattr(occurrence_loader, "ROOT", tmp_path)
+    config = str(_config_file(tmp_path))
+    occurrence_loader.main(
+        ["--config", config, "--adapter", "nbn", "--file", str(NBN_FILE)]
+    )
+    assert (tmp_path / "data" / "processed" / "occurrences_nbn.csv").is_file()
+    with pytest.raises(ConfigError, match="unknown adapter"):
+        occurrence_loader.main(["--config", config, "--adapter", "inaturalist"])

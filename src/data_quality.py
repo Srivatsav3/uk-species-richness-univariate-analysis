@@ -95,12 +95,45 @@ MANIFEST_EXPECTED: dict[str, tuple[tuple[str, ...], bool]] = {
 
 @dataclass(frozen=True)
 class QualityConfig:
-    """Bounds for the date and effort checks. None disables a bound."""
+    """What the checks expect of a dataset. None disables a date or effort bound.
+
+    `required_fields` are the fields whose blank value is a defect; every other
+    field is optional. `check_site_metadata` turns off the rule that a site has
+    one region and habitat (not true of grid cells in occurrence data).
+    """
 
     start_date: date | None
     end_date: date | None
     min_effort_minutes: int | None
     max_effort_minutes: int | None
+    required_fields: tuple[str, ...] = ESSENTIAL
+    check_site_metadata: bool = True
+
+    def __post_init__(self):
+        unknown = set(self.required_fields) - set(FIELD_NAMES)
+        if unknown or not self.required_fields:
+            raise ValueError(f"required_fields must be schema fields: {unknown}")
+
+    @property
+    def optional_fields(self) -> tuple[str, ...]:
+        return tuple(f for f in FIELD_NAMES if f not in self.required_fields)
+
+
+# Occurrence records (GBIF / NBN) have no survey, effort or habitat, and a grid
+# cell can span regions, so only identity and place are required.
+OCCURRENCE_REQUIRED = ("observation_id", "species_id", "sampling_site")
+
+
+def occurrence_quality_config() -> QualityConfig:
+    """Profile for data from src/occurrence_loader.py (no study-period bounds)."""
+    return QualityConfig(
+        None,
+        None,
+        None,
+        None,
+        required_fields=OCCURRENCE_REQUIRED,
+        check_site_metadata=False,
+    )
 
 
 def default_quality_config() -> QualityConfig:
@@ -262,9 +295,9 @@ def find_issues(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
     df = prepare(frame)
     found: list[pd.DataFrame | None] = []
 
-    for field in ESSENTIAL:
+    for field in config.required_fields:
         found.append(_finding(df, is_blank(df[field]), "missing_essential", field))
-    for field in OPTIONAL:
+    for field in config.optional_fields:
         blank = is_blank(df[field])
         if not blank.all():  # an empty column is "not provided", not a defect
             found.append(_finding(df, blank, "optional_absent", field))
@@ -302,8 +335,14 @@ def find_issues(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
     variants: set[tuple[int, str]] = set()
     for key, field, check, eligible in (
         ("species_id", "species_name", "species_name_conflict", None),
-        ("sampling_site", "region", "site_region_conflict", None),
-        ("sampling_site", "habitat_type", "site_habitat_conflict", None),
+        *(
+            [
+                ("sampling_site", "region", "site_region_conflict", None),
+                ("sampling_site", "habitat_type", "site_habitat_conflict", None),
+            ]
+            if config.check_site_metadata
+            else []
+        ),
         ("survey_id", "sampling_site", "survey_site_conflict", None),
         (
             "survey_id",
@@ -377,13 +416,15 @@ def find_issues(frame: pd.DataFrame, config: QualityConfig) -> pd.DataFrame:
     )
 
 
-def completeness_table(frame: pd.DataFrame) -> pd.DataFrame:
+def completeness_table(
+    frame: pd.DataFrame, required: tuple[str, ...] = ESSENTIAL
+) -> pd.DataFrame:
     """Per field: how many values are blank, and what that blank means."""
     df = prepare(frame)
     rows = []
     for f in FIELDS:
         blank = int(is_blank(df[f.name]).sum())
-        if f.required:
+        if f.name in required:
             status = "complete" if blank == 0 else "defect: required value missing"
         elif blank == len(df):
             status = "not provided (optional column is empty)"
@@ -394,7 +435,7 @@ def completeness_table(frame: pd.DataFrame) -> pd.DataFrame:
         rows.append(
             {
                 "field": f.name,
-                "required": f.required,
+                "required": f.name in required,
                 "blank": blank,
                 "blank_pct": round(100 * blank / max(len(df), 1), 2),
                 "status": status,
@@ -465,7 +506,7 @@ def run_quality(
         rows=rows,
         findings=findings,
         summary=summarise(findings, rows),
-        completeness=completeness_table(frame),
+        completeness=completeness_table(frame, config.required_fields),
         survey_effort=survey_effort_status(frame, config),
     )
 

@@ -33,8 +33,10 @@ observations.
   site_effort = sum over distinct survey_id at the site of survey_effort_minutes
 
 A survey whose effort is blank, zero, negative or conflicting between rows has
-unknown effort. Its observations still count towards richness. Its minutes are
-left out of the sum, and the number of such surveys should be reported with it.
+unknown effort. Its observations still count towards richness. Unknown effort is
+never treated as zero: if any survey at a site has unknown effort, the site's
+total effort is unavailable (blank), the known surveys' minutes are kept
+separately, and the number of unknown surveys is reported.
 
 LIMITATION
 A survey with no observations has no row, so it cannot be counted in effort.
@@ -144,3 +146,39 @@ before and after values), cleaning_counts.csv and cleaning_summary.json. For
 generated data, cleaning_validation.csv compares the result with the clean
 baseline and the defect manifest.
 
+SITE SPECIES RICHNESS TABLE
+Built by src/analysis.py from the cleaned data (python -m src.analysis); written
+to outputs/reports/analysis/site_species_richness.csv, one row per site, with
+survey_effort.csv (one row per survey) and analysis_summary.json beside it.
+- species_richness: distinct species_id at the site.
+- n_observations: distinct observation_id at the site (repeat sightings count).
+- n_surveys: distinct survey_id at the site (blank survey_id is not a survey).
+- total_effort_minutes: effort summed once per survey, blank unless every survey
+  at the site has available effort.
+- effort_minutes_known, surveys_with_effort, surveys_effort_unavailable: the
+  partial sum and the counts behind it. effort_status is complete, incomplete
+  (some surveys unavailable) or unavailable (none usable, or no surveys).
+- region, habitat_type: the site's single value, blank when no row gives one or
+  the rows disagree (a 10 km grid cell can span regions). Never filled in.
+A survey's effort is available when its rows carry exactly one positive whole
+number of minutes; blank cells on other rows of the survey do not contradict it.
+A survey with no value, a zero, negative or malformed value, or two different
+values is unavailable.
+
+What observed richness means. It is the number of distinct species that were
+recorded at a site, not the number that live there. It can only be a lower bound
+of true richness, and it grows with effort (more surveys, more minutes, more
+observations find more species) and with detectability, which differs by
+species and habitat. Sites with different effort are therefore not directly
+comparable. The effort columns are given so that effort can be examined; no
+correction is applied in this table.
+
+Why there are no zero-observation sites. Sites are taken from the observation
+records, so a site appears only if at least one record names it, and its richness
+and observation count are at least 1. A site that was visited and found nothing,
+a site whose every record was removed or quarantined in cleaning, and a site that
+is on a list but has no data are all absent, not shown as zero. Absence from the
+table is therefore not evidence that a species-free site does not exist. To see
+which known sites are missing, run with --expected-sites <table with a
+sampling_site column>; they are listed in analysis_summary.json. For the
+generated data all 120 sites have records after cleaning.

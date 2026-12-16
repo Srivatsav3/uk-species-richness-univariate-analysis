@@ -1,0 +1,216 @@
+"""Univariate statistics of a site-level variable (default: species richness).
+
+Sample size, mean, median, all modes, standard error and a t-based confidence
+interval for the mean, with an optional seeded site bootstrap. One value per site
+is assumed. What the interval does and does not mean is set out in
+docs/data_definitions.txt (UNIVARIATE STATISTICS).
+
+Run with: python -m src.statistics [--bootstrap]
+(As a module only: this file shares its name with a standard-library module.)
+"""
+
+import argparse
+import json
+import math
+from collections import Counter
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+from src.analysis import DEFAULT_OUTPUT as ANALYSIS_DIR
+from src.analysis import RICHNESS_FILE
+from src.config import ROOT, load_config
+
+DEFAULT_OUTPUT = ROOT / "outputs" / "reports" / "statistics"
+DEFAULT_COLUMN = "species_richness"
+SMALL_SAMPLE = 30  # below this the t interval leans heavily on near-normality
+
+
+@dataclass(frozen=True)
+class Description:
+    """None means the statistic is not defined for this sample."""
+
+    n: int
+    n_missing: int
+    mean: float | None
+    median: float | None
+    modes: tuple[float, ...]
+    mode_count: int
+    std_dev: float | None
+    standard_error: float | None
+    confidence_level: float
+    ci_low: float | None
+    ci_high: float | None
+    notes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Bootstrap:
+    confidence_level: float
+    resamples: int
+    seed: int
+    standard_error: float | None
+    ci_low: float | None
+    ci_high: float | None
+
+
+def _check_level(level: float) -> None:
+    if not 0 < level < 1:
+        raise ValueError(f"confidence level must be between 0 and 1, got {level}")
+
+
+def clean_values(values) -> tuple[np.ndarray, int]:
+    """Finite numbers and the count of missing entries (None, NaN, NA, blank).
+
+    Text that is not a number, and infinity, are errors rather than missing.
+    """
+    series = pd.Series(list(values), dtype=object)
+    missing = series.isna() | series.map(lambda v: isinstance(v, str) and not v.strip())
+    numbers = pd.to_numeric(series[~missing]).to_numpy(dtype=float)
+    if not np.isfinite(numbers).all():
+        raise ValueError("values must be finite")
+    return numbers, int(missing.sum())
+
+
+def modes_of(values: np.ndarray) -> tuple[tuple[float, ...], int]:
+    """Every value with the highest frequency, ascending, and that frequency.
+
+    No mode is reported when two or more values each occur only once.
+    """
+    if len(values) == 0:
+        return (), 0
+    counts = Counter(values.tolist())
+    top = max(counts.values())
+    if top == 1 and len(values) > 1:
+        return (), 1
+    return tuple(sorted(v for v, c in counts.items() if c == top)), top
+
+
+def describe(values, level: float = 0.95) -> Description:
+    """Summary statistics and a two-sided Student t interval for the mean.
+
+    standard_error = sample SD (n - 1 denominator) / sqrt(n);
+    interval = mean +/- t(1 - (1 - level) / 2, n - 1) * standard_error.
+    """
+    _check_level(level)
+    data, n_missing = clean_values(values)
+    n = len(data)
+    modes, mode_count = modes_of(data)
+    mean = median = sd = se = low = high = None
+    notes = []
+    if n == 0:
+        notes.append("empty sample: no statistics")
+    else:
+        mean = float(np.mean(data))
+        median = float(np.median(data))
+        if mode_count == 1 and n > 1:
+            notes.append("no mode: every value occurs once")
+    if n == 1:
+        notes.append("one value: standard error and interval are undefined")
+    if n >= 2:
+        constant = bool(np.all(data == data[0]))
+        sd = 0.0 if constant else float(np.std(data, ddof=1))
+        se = sd / math.sqrt(n)
+        critical = float(stats.t.ppf((1 + level) / 2, n - 1))
+        low, high = mean - critical * se, mean + critical * se
+        if constant:
+            notes.append(
+                "constant sample: zero-width interval reflects no observed "
+                "variation, not certainty"
+            )
+        if n < SMALL_SAMPLE:
+            notes.append(
+                f"small sample (n < {SMALL_SAMPLE}): the t interval assumes "
+                "roughly normal values"
+            )
+    return Description(
+        n=n,
+        n_missing=n_missing,
+        mean=mean,
+        median=median,
+        modes=modes,
+        mode_count=mode_count,
+        std_dev=sd,
+        standard_error=se,
+        confidence_level=level,
+        ci_low=low,
+        ci_high=high,
+        notes=tuple(notes),
+    )
+
+
+def bootstrap_mean(
+    values, level: float = 0.95, resamples: int = 2000, seed: int = 0
+) -> Bootstrap:
+    """Percentile bootstrap of the mean, resampling whole sites with replacement.
+
+    Values are sorted first, so the result depends on the sample and the seed,
+    not on row order. Undefined for fewer than two sites.
+    """
+    _check_level(level)
+    if resamples < 1:
+        raise ValueError("resamples must be at least 1")
+    data = np.sort(clean_values(values)[0])
+    se = low = high = None
+    if len(data) >= 2:
+        rng = np.random.default_rng(seed)
+        picks = rng.integers(0, len(data), size=(resamples, len(data)))
+        means = data[picks].mean(axis=1)
+        tail = (1 - level) / 2
+        low, high = (float(q) for q in np.quantile(means, [tail, 1 - tail]))
+        se = float(np.std(means, ddof=1)) if resamples > 1 else None
+    return Bootstrap(level, resamples, seed, se, low, high)
+
+
+def read_column(path: Path, column: str) -> pd.Series:
+    table = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if column not in table.columns:
+        raise ValueError(f"{path.name} has no column {column!r}")
+    if "sampling_site" in table.columns and table["sampling_site"].duplicated().any():
+        raise ValueError(f"{path.name} must have one row per sampling_site")
+    return table[column]
+
+
+def main(argv: list[str] | None = None) -> None:
+    config = load_config()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--input", type=Path, default=ANALYSIS_DIR / RICHNESS_FILE)
+    parser.add_argument("--column", default=DEFAULT_COLUMN)
+    parser.add_argument("--level", type=float, default=config.confidence.level)
+    parser.add_argument("--bootstrap", action="store_true", help="also bootstrap sites")
+    parser.add_argument(
+        "--resamples", type=int, default=config.confidence.bootstrap_resamples
+    )
+    parser.add_argument("--seed", type=int, default=config.random.seed)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    args = parser.parse_args(argv)
+    if not args.input.is_file():
+        raise SystemExit(f"not found: {args.input}\nRun: python -m src.analysis")
+
+    try:
+        values = read_column(args.input, args.column)
+        result = {
+            "column": args.column,
+            "unit": "site",
+            "description": asdict(describe(values, args.level)),
+        }
+        if args.bootstrap:
+            result["bootstrap"] = asdict(
+                bootstrap_mean(values, args.level, args.resamples, args.seed)
+            )
+    except ValueError as error:
+        raise SystemExit(f"error: {error}") from error
+
+    text = json.dumps(result, indent=2)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / f"{args.column}_statistics.json").write_text(
+        text + "\n", encoding="utf-8"
+    )
+    print(text)
+
+
+if __name__ == "__main__":
+    main()

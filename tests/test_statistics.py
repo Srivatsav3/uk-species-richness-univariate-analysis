@@ -1,0 +1,195 @@
+"""Tests for univariate statistics against hand-worked and published values."""
+
+import json
+import math
+
+import numpy as np
+import pandas as pd
+import pytest
+from scipy import stats
+
+from src.statistics import bootstrap_mean, describe, main
+
+# n = 8, mean 5, squared deviations sum to 32, so SD = sqrt(32 / 7).
+SAMPLE = [2, 4, 4, 4, 5, 5, 7, 9]
+T_975_DF7 = 2.364624  # standard t-table value
+T_95_DF7 = 1.894579
+
+
+def test_known_results():
+    d = describe(SAMPLE)
+    se = math.sqrt(32 / 7) / math.sqrt(8)
+    assert (d.n, d.n_missing, d.mean, d.median) == (8, 0, 5.0, 4.5)
+    assert d.modes == (4.0,) and d.mode_count == 3
+    assert d.std_dev == pytest.approx(math.sqrt(32 / 7))
+    assert d.standard_error == pytest.approx(se)
+    assert d.ci_low == pytest.approx(5 - T_975_DF7 * se, abs=1e-5)
+    assert d.ci_high == pytest.approx(5 + T_975_DF7 * se, abs=1e-5)
+
+
+def test_confidence_level_is_configurable():
+    d90, d95, d99 = (describe(SAMPLE, level) for level in (0.90, 0.95, 0.99))
+    assert d90.confidence_level == 0.90
+    assert d90.ci_high == pytest.approx(5 + T_95_DF7 * d90.standard_error, abs=1e-5)
+    assert d99.ci_low < d95.ci_low < d90.ci_low
+    assert d99.ci_high > d95.ci_high > d90.ci_high
+
+
+def test_interval_agrees_with_scipy():
+    values = np.random.default_rng(1).integers(40, 90, 25)
+    d = describe(values, 0.95)
+    low, high = stats.t.interval(
+        0.95, len(values) - 1, loc=values.mean(), scale=stats.sem(values)
+    )
+    assert (d.ci_low, d.ci_high) == pytest.approx((low, high))
+
+
+@pytest.mark.parametrize("level", [0, 1, -0.5, 95])
+def test_invalid_level_is_rejected(level):
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        describe(SAMPLE, level)
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        bootstrap_mean(SAMPLE, level)
+
+
+# --- modes --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("values", "modes", "count"),
+    [
+        ([1, 1, 2, 2, 3], (1.0, 2.0), 2),
+        ([3, 1, 3, 1], (1.0, 3.0), 2),
+        ([1, 2, 3], (), 1),
+        ([7], (7.0,), 1),
+        ([5, 5, 5], (5.0,), 3),
+    ],
+)
+def test_multiple_and_absent_modes(values, modes, count):
+    d = describe(values)
+    assert (d.modes, d.mode_count) == (modes, count)
+
+
+# --- empty, constant and small samples ----------------------------------------------
+
+
+@pytest.mark.parametrize("values", [[], [None, np.nan, "", pd.NA]])
+def test_empty_sample(values):
+    d = describe(values)
+    assert (d.n, d.n_missing, d.modes) == (0, len(values), ())
+    assert d.mean is d.median is d.standard_error is d.ci_low is d.ci_high is None
+    assert "empty sample" in d.notes[0]
+
+
+def test_single_value_has_no_standard_error_or_interval():
+    d = describe([12])
+    assert (d.n, d.mean, d.median, d.modes) == (1, 12.0, 12.0, (12.0,))
+    assert d.std_dev is d.standard_error is d.ci_low is d.ci_high is None
+    assert any("undefined" in note for note in d.notes)
+
+
+def test_two_values():
+    d = describe([10, 14])
+    assert d.standard_error == pytest.approx(2.0)
+    assert d.ci_high == pytest.approx(12 + 12.706205 * 2, abs=1e-4)
+    assert any("small sample" in note for note in d.notes)
+
+
+@pytest.mark.parametrize("value", [6, 0.1])
+def test_constant_sample_has_zero_width_interval(value):
+    d = describe([value] * 10)
+    assert d.std_dev == d.standard_error == 0.0
+    assert d.ci_low == d.ci_high == d.mean == pytest.approx(value)
+    assert any("constant sample" in note for note in d.notes)
+
+
+def test_large_varied_sample_has_no_warnings():
+    assert describe([1, 2, 2, 3] * 10).notes == ()
+
+
+def test_missing_values_are_excluded_and_counted():
+    d = describe(["2", "4", "", None, "6"])
+    assert (d.n, d.n_missing, d.mean) == (3, 2, 4.0)
+
+
+@pytest.mark.parametrize("values", [[1, "many"], [1, math.inf]])
+def test_non_numeric_and_infinite_values_are_errors(values):
+    with pytest.raises(ValueError):
+        describe(values)
+
+
+# --- bootstrap ----------------------------------------------------------------------
+
+
+def test_bootstrap_is_seeded_and_ignores_row_order():
+    a = bootstrap_mean(SAMPLE, seed=7)
+    assert a == bootstrap_mean(SAMPLE, seed=7) == bootstrap_mean(SAMPLE[::-1], seed=7)
+    assert a != bootstrap_mean(SAMPLE, seed=8)
+
+
+def test_bootstrap_is_close_to_theory():
+    values = np.random.default_rng(2).normal(70, 5, 200)
+    b = bootstrap_mean(values, resamples=4000, seed=1)
+    d = describe(values)
+    assert b.standard_error == pytest.approx(d.standard_error, rel=0.06)
+    assert b.ci_low == pytest.approx(d.ci_low, abs=0.2)
+    assert b.ci_high == pytest.approx(d.ci_high, abs=0.2)
+    assert b.ci_low < d.mean < b.ci_high
+
+
+@pytest.mark.parametrize("values", [[], [3]])
+def test_bootstrap_is_undefined_below_two_sites(values):
+    b = bootstrap_mean(values)
+    assert b.standard_error is b.ci_low is b.ci_high is None
+
+
+def test_bootstrap_of_a_constant_sample_and_one_resample():
+    b = bootstrap_mean([4, 4, 4])
+    assert (b.ci_low, b.ci_high, b.standard_error) == (4.0, 4.0, 0.0)
+    assert bootstrap_mean(SAMPLE, resamples=1).standard_error is None
+    with pytest.raises(ValueError, match="at least 1"):
+        bootstrap_mean(SAMPLE, resamples=0)
+
+
+# --- command line -------------------------------------------------------------------
+
+
+def write_sites(path, values):
+    sites = [f"S{i}" for i in range(len(values))]
+    pd.DataFrame({"sampling_site": sites, "species_richness": values}).to_csv(
+        path, index=False
+    )
+    return path
+
+
+def test_cli_writes_json(tmp_path, capsys):
+    source = write_sites(tmp_path / "r.csv", SAMPLE)
+    main(["--input", str(source), "--output-dir", str(tmp_path), "--level", "0.9"])
+    saved = json.loads((tmp_path / "species_richness_statistics.json").read_text())
+    assert saved == json.loads(capsys.readouterr().out)
+    assert saved["description"]["n"] == 8
+    assert saved["description"]["confidence_level"] == 0.9
+    assert "bootstrap" not in saved
+
+
+def test_cli_bootstrap_uses_configured_defaults(tmp_path):
+    source = write_sites(tmp_path / "r.csv", SAMPLE)
+    main(["--input", str(source), "--output-dir", str(tmp_path), "--bootstrap"])
+    saved = json.loads((tmp_path / "species_richness_statistics.json").read_text())
+    assert saved["bootstrap"]["resamples"] == 2000
+    assert saved["bootstrap"]["seed"] == 20261203
+    assert saved["description"]["confidence_level"] == 0.95
+
+
+def test_cli_errors(tmp_path):
+    with pytest.raises(SystemExit, match="not found"):
+        main(["--input", str(tmp_path / "absent.csv")])
+    source = write_sites(tmp_path / "r.csv", SAMPLE)
+    with pytest.raises(SystemExit, match="no column"):
+        main(["--input", str(source), "--column", "nope"])
+    repeated = tmp_path / "twice.csv"
+    pd.DataFrame({"sampling_site": ["A", "A"], "species_richness": [1, 2]}).to_csv(
+        repeated, index=False
+    )
+    with pytest.raises(SystemExit, match="one row per sampling_site"):
+        main(["--input", str(repeated)])

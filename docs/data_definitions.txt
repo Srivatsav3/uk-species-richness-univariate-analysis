@@ -182,3 +182,41 @@ table is therefore not evidence that a species-free site does not exist. To see
 which known sites are missing, run with --expected-sites <table with a
 sampling_site column>; they are listed in analysis_summary.json. For the
 generated data all 120 sites have records after cleaning.
+
+UNIVARIATE STATISTICS
+Built by src/statistics.py (python -m src.statistics, add --bootstrap). The unit
+is the site: one value per row of site_species_richness.csv. Results are written
+to outputs/reports/statistics/<column>_statistics.json.
+- n: sites with a value. Blank values are excluded and counted in n_missing.
+- mean, median.
+- modes: every value with the highest frequency. None is reported when two or
+  more values each occur once. A single value is its own mode.
+- std_dev (n - 1 denominator) and standard_error = std_dev / sqrt(n).
+- ci_low, ci_high: mean +/- t(n - 1) * standard_error. The level is [confidence]
+  level in config/default.toml (0.95), or --level.
+- bootstrap (optional): whole sites resampled with replacement; percentile
+  interval of the mean. Resamples and seed come from the config or --resamples
+  and --seed. The same seed and values give the same result in any row order.
+
+Small and unusual samples. n = 0: no statistics. n = 1: mean, median and mode
+only; standard error and interval are undefined. Constant values: zero standard
+error and a zero-width interval, which shows no variation was observed, not that
+the mean is known exactly. n < 30: the t interval relies on roughly normal
+values, and a bootstrap from few sites is also unreliable (usually too narrow).
+
+Independence. Both intervals assume site values are independent draws. Sites
+close together share habitat, species pools, weather and often observers, so
+they are likely to be spatially correlated. Correlated sites carry less
+information than their number suggests, and the intervals are then too narrow.
+The bootstrap does not fix this: it also treats sites as independent. It
+resamples sites, not surveys or observations, because rows within a site are not
+independent.
+
+Non-random sampling. The interval describes uncertainty about the mean of a
+population from which the sites were drawn at random. Recording sites are
+usually chosen for access, known interest or where recorders live, and effort
+differs between them. Without random selection the interval says nothing about
+bias, does not generalise to all UK sites, and cannot be narrowed into accuracy
+by adding more sites chosen the same way. The values are observed richness (a
+lower bound on true richness), so the mean is of what was recorded. Generated
+data is synthetic and says nothing about real UK biodiversity.

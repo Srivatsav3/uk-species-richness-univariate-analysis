@@ -1,9 +1,10 @@
 """Univariate statistics of a site-level variable (default: species richness).
 
-Sample size, mean, median, all modes, standard error and a t-based confidence
-interval for the mean, with an optional seeded site bootstrap. One value per site
-is assumed. What the interval does and does not mean is set out in
-docs/data_definitions.txt (UNIVARIATE STATISTICS).
+Sample size, mean, median, all modes, minimum, maximum, range, sample variance
+and SD, quartiles, IQR, coefficient of variation, standard error and a t-based
+confidence interval for the mean, with an optional seeded site bootstrap.
+One value per site is assumed. What the interval does and does not mean is set
+out in docs/data_definitions.txt (UNIVARIATE STATISTICS).
 
 Run with: python -m src.statistics [--bootstrap]
 (As a module only: this file shares its name with a standard-library module.)
@@ -27,6 +28,11 @@ from src.config import ROOT, load_config
 DEFAULT_OUTPUT = ROOT / "outputs" / "reports" / "statistics"
 DEFAULT_COLUMN = "species_richness"
 SMALL_SAMPLE = 30  # below this the t interval leans heavily on near-normality
+# Hyndman and Fan type 7: the quantile p sits at position (n - 1) * p in the
+# sorted values, interpolating linearly. Same as numpy and R defaults and
+# Excel QUARTILE.INC.
+QUARTILE_METHOD = "linear"
+ZERO_MEAN_TOLERANCE = 1e-12  # relative to the largest magnitude in the sample
 
 
 @dataclass(frozen=True)
@@ -39,7 +45,16 @@ class Description:
     median: float | None
     modes: tuple[float, ...]
     mode_count: int
+    minimum: float | None
+    maximum: float | None
+    value_range: float | None
+    q1: float | None
+    q3: float | None
+    iqr: float | None
+    quartile_method: str
+    variance: float | None
     std_dev: float | None
+    coefficient_of_variation: float | None  # percent: SD / mean x 100
     standard_error: float | None
     confidence_level: float
     ci_low: float | None
@@ -92,6 +107,10 @@ def modes_of(values: np.ndarray) -> tuple[tuple[float, ...], int]:
 def describe(values, level: float = 0.95) -> Description:
     """Summary statistics and a two-sided Student t interval for the mean.
 
+    range = maximum - minimum; variance and SD use the n - 1 denominator;
+    iqr = q3 - q1 with QUARTILE_METHOD quartiles (q2 is the median);
+    coefficient_of_variation = SD / mean x 100. Quartiles, IQR, variance, SD and
+    CV need two values; CV is also undefined when the mean is zero.
     standard_error = sample SD (n - 1 denominator) / sqrt(n);
     interval = mean +/- t(1 - (1 - level) / 2, n - 1) * standard_error.
     """
@@ -100,19 +119,39 @@ def describe(values, level: float = 0.95) -> Description:
     n = len(data)
     modes, mode_count = modes_of(data)
     mean = median = sd = se = low = high = None
+    minimum = maximum = value_range = q1 = q3 = iqr = variance = cv = None
     notes = []
     if n == 0:
         notes.append("empty sample: no statistics")
     else:
         mean = float(np.mean(data))
         median = float(np.median(data))
+        minimum, maximum = float(data.min()), float(data.max())
+        value_range = maximum - minimum
         if mode_count == 1 and n > 1:
             notes.append("no mode: every value occurs once")
     if n == 1:
-        notes.append("one value: standard error and interval are undefined")
+        notes.append(
+            "one value: quartiles, variance, SD, CV, standard error and interval "
+            "are undefined"
+        )
     if n >= 2:
         constant = bool(np.all(data == data[0]))
-        sd = 0.0 if constant else float(np.std(data, ddof=1))
+        q1, q3 = (
+            float(q) for q in np.quantile(data, [0.25, 0.75], method=QUARTILE_METHOD)
+        )
+        iqr = q3 - q1
+        variance = 0.0 if constant else float(np.var(data, ddof=1))
+        sd = math.sqrt(variance)
+        if abs(mean) <= ZERO_MEAN_TOLERANCE * float(np.abs(data).max()):
+            notes.append("mean is zero: coefficient of variation is undefined")
+        else:
+            cv = sd / mean * 100
+            if data.min() < 0:
+                notes.append(
+                    "negative values: the coefficient of variation is only "
+                    "meaningful for non-negative ratio-scale data"
+                )
         se = sd / math.sqrt(n)
         critical = float(stats.t.ppf((1 + level) / 2, n - 1))
         low, high = mean - critical * se, mean + critical * se
@@ -133,7 +172,16 @@ def describe(values, level: float = 0.95) -> Description:
         median=median,
         modes=modes,
         mode_count=mode_count,
+        minimum=minimum,
+        maximum=maximum,
+        value_range=value_range,
+        q1=q1,
+        q3=q3,
+        iqr=iqr,
+        quartile_method=QUARTILE_METHOD,
+        variance=variance,
         std_dev=sd,
+        coefficient_of_variation=cv,
         standard_error=se,
         confidence_level=level,
         ci_low=low,

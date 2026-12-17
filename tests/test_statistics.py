@@ -52,6 +52,83 @@ def test_invalid_level_is_rejected(level):
         bootstrap_mean(SAMPLE, level)
 
 
+# --- spread -------------------------------------------------------------------------
+
+
+def test_spread_reference_values():
+    d = describe(SAMPLE)
+    assert (d.minimum, d.maximum, d.value_range) == (2.0, 9.0, 7.0)
+    # positions 1.75 and 5.25 in [2, 4, 4, 4, 5, 5, 7, 9]
+    assert (d.q1, d.q3, d.iqr) == (4.0, 5.5, 1.5)
+    assert d.quartile_method == "linear"
+    assert d.variance == pytest.approx(32 / 7)
+    assert d.std_dev == pytest.approx(2.1380899353)
+    assert d.coefficient_of_variation == pytest.approx(42.7617987, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("values", "q1", "median", "q3"),
+    [
+        ([1, 2, 3, 4], 1.75, 2.5, 3.25),  # R quantile(type = 7)
+        ([1, 2, 3, 4, 5], 2.0, 3.0, 4.0),
+        ([7, 15, 36, 39, 40, 41], 20.25, 37.5, 39.75),
+        ([10, 20], 12.5, 15.0, 17.5),
+    ],
+)
+def test_linear_quartiles_match_published_values(values, q1, median, q3):
+    d = describe(values[::-1])
+    assert (d.q1, d.median, d.q3) == (q1, median, q3)
+
+
+def test_textbook_variance():
+    d = describe([600, 470, 170, 430, 300])
+    assert (d.mean, d.variance) == (394.0, 27130.0)
+    assert d.std_dev == pytest.approx(164.7119, abs=1e-4)
+
+
+def test_cv_does_not_depend_on_units():
+    a, b = describe(SAMPLE), describe([v * 60 for v in SAMPLE])
+    assert a.coefficient_of_variation == pytest.approx(b.coefficient_of_variation)
+
+
+@pytest.mark.parametrize("values", [[-1, 1], [0, 0, 0], [0.1, 0.2, -0.3]])
+def test_zero_mean_leaves_cv_undefined(values):
+    d = describe(values)
+    assert d.coefficient_of_variation is None
+    assert d.variance is not None
+    assert any("mean is zero" in note for note in d.notes)
+
+
+def test_negative_values_are_flagged():
+    d = describe([-4, -6])
+    assert d.coefficient_of_variation < 0
+    assert any("negative values" in note for note in d.notes)
+
+
+def test_constant_sample_spread():
+    d = describe([0.1] * 5)
+    assert d.value_range == d.iqr == d.variance == d.coefficient_of_variation == 0.0
+
+
+def test_insufficient_samples():
+    empty, one = describe([]), describe([8])
+    for name in (
+        "minimum",
+        "maximum",
+        "value_range",
+        "q1",
+        "q3",
+        "iqr",
+        "variance",
+        "std_dev",
+        "coefficient_of_variation",
+    ):
+        assert getattr(empty, name) is None, name
+    assert (one.minimum, one.maximum, one.value_range) == (8.0, 8.0, 0.0)
+    assert one.q1 is one.q3 is one.iqr is None
+    assert one.variance is one.std_dev is one.coefficient_of_variation is None
+
+
 # --- modes --------------------------------------------------------------------------
 
 
@@ -168,6 +245,8 @@ def test_cli_writes_json(tmp_path, capsys):
     saved = json.loads((tmp_path / "species_richness_statistics.json").read_text())
     assert saved == json.loads(capsys.readouterr().out)
     assert saved["description"]["n"] == 8
+    assert saved["description"]["iqr"] == 1.5
+    assert saved["description"]["quartile_method"] == "linear"
     assert saved["description"]["confidence_level"] == 0.9
     assert "bootstrap" not in saved
 

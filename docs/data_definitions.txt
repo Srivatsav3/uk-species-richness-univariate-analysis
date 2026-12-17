@@ -189,6 +189,14 @@ is the site: one value per row of site_species_richness.csv. Results are written
 to outputs/reports/statistics/<column>_statistics.json.
 - n: sites with a value. Blank values are excluded and counted in n_missing.
 - mean, median.
+- minimum, maximum, value_range (maximum - minimum).
+- q1, q3, iqr (q3 - q1). Quartile method "linear" (Hyndman and Fan type 7): the
+  quantile p is at position (n - 1) * p in the sorted values, counting from 0,
+  interpolating between neighbours. It matches the numpy and R defaults and
+  Excel QUARTILE.INC; other software may give different quartiles.
+- variance (n - 1 denominator).
+- coefficient_of_variation: std_dev / mean x 100, in percent. Undefined when the
+  mean is zero; only meaningful for non-negative data (flagged otherwise).
 - modes: every value with the highest frequency. None is reported when two or
   more values each occur once. A single value is its own mode.
 - std_dev (n - 1 denominator) and standard_error = std_dev / sqrt(n).
@@ -199,7 +207,8 @@ to outputs/reports/statistics/<column>_statistics.json.
   and --seed. The same seed and values give the same result in any row order.
 
 Small and unusual samples. n = 0: no statistics. n = 1: mean, median and mode
-only; standard error and interval are undefined. Constant values: zero standard
+plus minimum, maximum and a range of 0; quartiles, IQR, variance, SD, CV,
+standard error and interval are undefined. Constant values: zero standard
 error and a zero-width interval, which shows no variation was observed, not that
 the mean is known exactly. n < 30: the t interval relies on roughly normal
 values, and a bootstrap from few sites is also unreliable (usually too narrow).

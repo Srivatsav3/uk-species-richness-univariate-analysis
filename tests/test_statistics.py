@@ -129,6 +129,116 @@ def test_insufficient_samples():
     assert one.variance is one.std_dev is one.coefficient_of_variation is None
 
 
+# --- shape and normality ------------------------------------------------------------
+
+# Published example (Wikipedia / Real Statistics): W = 0.79, p = 0.0067.
+WEIGHTS = [148, 154, 158, 160, 161, 162, 166, 170, 182, 195, 236]
+
+
+def hand_shape(values):
+    """G1 and G2 from the textbook formulas, independent of scipy."""
+    x = np.asarray(values, dtype=float)
+    n = len(x)
+    m2, m3, m4 = (((x - x.mean()) ** k).mean() for k in (2, 3, 4))
+    g1, g2 = m3 / m2**1.5, m4 / m2**2 - 3
+    skew = g1 * math.sqrt(n * (n - 1)) / (n - 2)
+    kurt = (n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * g2 + 6)
+    return skew, kurt
+
+
+def test_skewness_and_kurtosis_match_the_formulas():
+    d = describe(SAMPLE)
+    skew, kurt = hand_shape(SAMPLE)
+    assert (d.skewness, d.excess_kurtosis) == pytest.approx((skew, kurt))
+    assert d.skewness == pytest.approx(0.8184876, abs=1e-6)
+    assert d.excess_kurtosis == pytest.approx(0.940625, abs=1e-6)
+
+
+def test_shapiro_wilk_reference_values():
+    d = describe(WEIGHTS)
+    assert d.shapiro_w == pytest.approx(0.7888, abs=1e-4)
+    assert d.shapiro_p == pytest.approx(0.0067, abs=1e-4)
+    assert d.skewness == pytest.approx(1.95608, abs=1e-5)
+    assert d.excess_kurtosis == pytest.approx(4.15216, abs=1e-5)
+    # n = 3 has an exact p-value: evenly spaced values give W = 1, p = 1.
+    three = describe([1, 2, 3])
+    assert (three.shapiro_w, three.shapiro_p) == pytest.approx((1.0, 1.0))
+
+
+def test_shape_statistics_know_their_direction():
+    right = describe([1, 1, 2, 2, 3, 10])
+    left = describe([-v for v in [1, 1, 2, 2, 3, 10]])
+    assert right.skewness > 0 > left.skewness
+    assert left.skewness == pytest.approx(-right.skewness)
+    assert left.excess_kurtosis == pytest.approx(right.excess_kurtosis)
+    assert describe([1, 2, 3, 4, 5]).skewness == pytest.approx(0, abs=1e-12)
+
+
+def test_known_distributions_over_large_samples():
+    rng = np.random.default_rng(5)
+    normal = describe(rng.normal(70, 5, 4000))
+    assert abs(normal.skewness) < 0.15 and abs(normal.excess_kurtosis) < 0.3
+    assert normal.shapiro_p > 0.01
+    uniform = describe(rng.uniform(0, 1, 4000))
+    assert uniform.excess_kurtosis == pytest.approx(-1.2, abs=0.1)
+    assert uniform.shapiro_p < 1e-6  # large samples detect small departures
+    skewed = describe(rng.exponential(1, 4000))
+    assert skewed.skewness == pytest.approx(2.0, abs=0.4)
+    assert skewed.shapiro_p < 1e-6
+
+
+def test_shape_is_invariant_to_location_and_scale_and_order():
+    a = describe(WEIGHTS)
+    b = describe([3 * v + 100 for v in WEIGHTS[::-1]])
+    assert (b.skewness, b.excess_kurtosis, b.shapiro_w) == pytest.approx(
+        (a.skewness, a.excess_kurtosis, a.shapiro_w)
+    )
+
+
+@pytest.mark.parametrize("values", [[], [4], [4, 9]])
+def test_shape_is_undefined_below_three_values(values):
+    d = describe(values)
+    assert d.skewness is d.excess_kurtosis is d.shapiro_w is d.shapiro_p is None
+    assert (len(values) == 2) == any("fewer than 3 values" in n for n in d.notes)
+
+
+def test_three_values_have_skewness_and_shapiro_but_no_kurtosis():
+    d = describe([1, 2, 4])
+    assert d.skewness is not None and d.excess_kurtosis is None
+    assert 0 < d.shapiro_w <= 1 and 0 < d.shapiro_p <= 1
+    assert any("fewer than 4 values" in note for note in d.notes)
+    assert describe([1, 2, 4, 9]).excess_kurtosis is not None
+
+
+@pytest.mark.parametrize("values", [[5, 5, 5], [0.1] * 40, [0, 0, 0, 0]])
+def test_constant_sample_has_no_shape_statistics(values, recwarn):
+    d = describe(values)
+    assert d.skewness is d.excess_kurtosis is d.shapiro_w is d.shapiro_p is None
+    assert any("constant sample: skewness" in note for note in d.notes)
+    assert not recwarn.list  # no scipy warnings leak out
+
+
+def test_shapiro_size_limits():
+    rng = np.random.default_rng(0)
+    at_limit = describe(rng.normal(size=5000))
+    assert at_limit.shapiro_p is not None
+    over = describe(rng.normal(size=5001))
+    assert over.shapiro_w is None and over.shapiro_p is None
+    assert over.skewness is not None and over.excess_kurtosis is not None
+    assert any("not computed" in note for note in over.notes)
+
+
+def test_tied_discrete_counts_still_run():
+    counts = [3, 4, 4, 5, 5, 5, 6, 6, 7, 20] * 3
+    d = describe(counts)
+    assert d.shapiro_p < 0.05 and d.skewness > 0
+    assert len(set(counts)) < len(counts)  # many ties, as in real count data
+
+
+def test_missing_values_do_not_enter_shape_statistics():
+    assert describe([*WEIGHTS, None, ""]).shapiro_w == describe(WEIGHTS).shapiro_w
+
+
 # --- modes --------------------------------------------------------------------------
 
 

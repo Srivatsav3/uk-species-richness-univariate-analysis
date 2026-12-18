@@ -199,6 +199,13 @@ to outputs/reports/statistics/<column>_statistics.json.
   mean is zero; only meaningful for non-negative data (flagged otherwise).
 - modes: every value with the highest frequency. None is reported when two or
   more values each occur once. A single value is its own mode.
+- skewness (adjusted Fisher-Pearson G1, needs 3 values) and excess_kurtosis
+  (adjusted G2, needs 4; a normal distribution is 0). These are the sample
+  versions used by Excel and SPSS (scipy bias=False); the simple moment
+  versions are slightly smaller in magnitude for small n.
+- shapiro_w and shapiro_p: the Shapiro-Wilk test of the null hypothesis that the
+  values come from a normal distribution. Computed for 3 to 5000 values. All
+  four shape statistics are undefined, with a note, for constant samples.
 - std_dev (n - 1 denominator) and standard_error = std_dev / sqrt(n).
 - ci_low, ci_high: mean +/- t(n - 1) * standard_error. The level is [confidence]
   level in config/default.toml (0.95), or --level.
@@ -229,3 +236,27 @@ bias, does not generalise to all UK sites, and cannot be narrowed into accuracy
 by adding more sites chosen the same way. The values are observed richness (a
 lower bound on true richness), so the mean is of what was recorded. Generated
 data is synthetic and says nothing about real UK biodiversity.
+
+
+Reading the normality test. A small p-value is evidence against normality; a
+large p-value is not evidence for it. Not rejecting normality only means this
+sample could not tell the difference, so non-significance is not proof of
+normality, and the t interval is not made valid by it.
+- Small samples: with few sites the test has little power. Clearly non-normal
+  data often passes at n below about 20, and W and p are unstable.
+- Large samples: with hundreds or thousands of sites the test is very sensitive
+  and rejects trivial departures that do not matter for the mean's t interval,
+  which is fairly robust at that size. Judge the size of skewness and kurtosis
+  and use a Q-Q plot or histogram, not p alone.
+- Discrete counts: species richness is a whole-number count, bounded below by
+  zero, so it is never exactly normal. Ties break the continuous-data
+  assumptions behind the p-value, and low counts are right-skewed (variance
+  tends to grow with the mean). A rejection is expected for small counts, and
+  an approximately bell-shaped histogram of large counts is the more useful
+  question than exact normality.
+- Spatial dependence: the test assumes independent values. If nearby sites
+  resemble each other, the effective sample is smaller than the number of rows,
+  so the p-value is not reliable in either direction, and dependent data can
+  look normal or non-normal for reasons unrelated to the distribution.
+- Many tests: checking several variables or subgroups at 0.05 will flag some by
+  chance.

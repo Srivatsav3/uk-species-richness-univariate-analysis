@@ -1,8 +1,9 @@
 """Univariate statistics of a site-level variable (default: species richness).
 
 Sample size, mean, median, all modes, minimum, maximum, range, sample variance
-and SD, quartiles, IQR, coefficient of variation, standard error and a t-based
-confidence interval for the mean, with an optional seeded site bootstrap.
+and SD, quartiles, IQR, coefficient of variation, skewness, excess kurtosis,
+the Shapiro-Wilk test, standard error and a t-based confidence interval for the
+mean, with an optional seeded site bootstrap.
 One value per site is assumed. What the interval does and does not mean is set
 out in docs/data_definitions.txt (UNIVARIATE STATISTICS).
 
@@ -32,6 +33,7 @@ SMALL_SAMPLE = 30  # below this the t interval leans heavily on near-normality
 # sorted values, interpolating linearly. Same as numpy and R defaults and
 # Excel QUARTILE.INC.
 QUARTILE_METHOD = "linear"
+SHAPIRO_MIN, SHAPIRO_MAX = 3, 5000  # sizes for which the test is valid
 ZERO_MEAN_TOLERANCE = 1e-12  # relative to the largest magnitude in the sample
 
 
@@ -55,6 +57,10 @@ class Description:
     variance: float | None
     std_dev: float | None
     coefficient_of_variation: float | None  # percent: SD / mean x 100
+    skewness: float | None  # adjusted Fisher-Pearson G1, needs n >= 3
+    excess_kurtosis: float | None  # adjusted G2 (normal = 0), needs n >= 4
+    shapiro_w: float | None  # needs 3 <= n <= 5000 and varying values
+    shapiro_p: float | None  # tests H0: values come from a normal distribution
     standard_error: float | None
     confidence_level: float
     ci_low: float | None
@@ -104,6 +110,43 @@ def modes_of(values: np.ndarray) -> tuple[tuple[float, ...], int]:
     return tuple(sorted(v for v, c in counts.items() if c == top)), top
 
 
+def shape_statistics(data: np.ndarray) -> tuple[dict, list[str]]:
+    """Skewness, excess kurtosis and Shapiro-Wilk W and p, with reasons if undefined.
+
+    skewness is the adjusted Fisher-Pearson G1 and excess_kurtosis the adjusted
+    G2 (the sample versions used by Excel and SPSS; scipy bias=False). All are
+    undefined for constant data. Shapiro-Wilk needs 3 to 5000 values: above that
+    scipy's p-value is not reliable.
+    """
+    out = {
+        "skewness": None,
+        "excess_kurtosis": None,
+        "shapiro_w": None,
+        "shapiro_p": None,
+    }
+    n = len(data)
+    if n < 3:
+        return out, [
+            "fewer than 3 values: skewness, kurtosis and Shapiro-Wilk undefined"
+        ]
+    if bool(np.all(data == data[0])):
+        return out, ["constant sample: skewness, kurtosis and Shapiro-Wilk undefined"]
+    notes = []
+    out["skewness"] = float(stats.skew(data, bias=False))
+    if n >= 4:
+        out["excess_kurtosis"] = float(stats.kurtosis(data, fisher=True, bias=False))
+    else:
+        notes.append("fewer than 4 values: excess kurtosis undefined")
+    if n <= SHAPIRO_MAX:
+        result = stats.shapiro(data)
+        out["shapiro_w"], out["shapiro_p"] = float(result.statistic), float(
+            result.pvalue
+        )
+    else:
+        notes.append(f"more than {SHAPIRO_MAX} values: Shapiro-Wilk not computed")
+    return out, notes
+
+
 def describe(values, level: float = 0.95) -> Description:
     """Summary statistics and a two-sided Student t interval for the mean.
 
@@ -121,6 +164,7 @@ def describe(values, level: float = 0.95) -> Description:
     mean = median = sd = se = low = high = None
     minimum = maximum = value_range = q1 = q3 = iqr = variance = cv = None
     notes = []
+    shape, shape_notes = shape_statistics(data)
     if n == 0:
         notes.append("empty sample: no statistics")
     else:
@@ -130,10 +174,12 @@ def describe(values, level: float = 0.95) -> Description:
         value_range = maximum - minimum
         if mode_count == 1 and n > 1:
             notes.append("no mode: every value occurs once")
+    if n >= 2:
+        notes.extend(shape_notes)
     if n == 1:
         notes.append(
-            "one value: quartiles, variance, SD, CV, standard error and interval "
-            "are undefined"
+            "one value: quartiles, variance, SD, CV, shape statistics, standard "
+            "error and interval are undefined"
         )
     if n >= 2:
         constant = bool(np.all(data == data[0]))
@@ -182,6 +228,7 @@ def describe(values, level: float = 0.95) -> Description:
         variance=variance,
         std_dev=sd,
         coefficient_of_variation=cv,
+        **shape,
         standard_error=se,
         confidence_level=level,
         ci_low=low,

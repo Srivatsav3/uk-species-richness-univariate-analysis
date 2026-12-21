@@ -260,3 +260,70 @@ normality, and the t interval is not made valid by it.
   look normal or non-normal for reasons unrelated to the distribution.
 - Many tests: checking several variables or subgroups at 0.05 will flag some by
   chance.
+
+OUTLIER DETECTION
+Built by src/outlier_detection.py (python -m src.outlier_detection). It flags
+sites whose value is unusual for review. It never removes, changes or hides a
+site: every site stays in the analysis table, the input is untouched, and the
+flagged-site export (outputs/reports/outliers/flagged_sites.csv) says review.
+outlier_summary.json records the settings, boundaries, counts and notes, and
+n_removed is always 0. A decision to exclude a site is a separate, documented
+step made by a person.
+
+Two rules, each with a configurable threshold (--iqr-multiplier, --z-threshold):
+- IQR rule (default k = 1.5): flag values below q1 - k x IQR or above
+  q3 + k x IQR. Quartiles use the linear method defined under UNIVARIATE
+  STATISTICS. k = 3 is the usual "far out" version. A value exactly on a fence
+  is not flagged.
+- Z-score rule (default 3): flag |value - mean| / SD above the threshold, using
+  the sample SD (n - 1). Each table row carries its z_score.
+flagged_by is iqr, zscore or both; direction is high or low relative to the
+median; the fences of both rules are written next to every flagged site.
+
+Special cases.
+- Zero SD (all values equal): Z-scores are undefined, so the Z rule flags
+  nothing and says so. The IQR rule has no value outside its fences.
+- Zero IQR but some variation (the middle half of values are equal): the IQR
+  fences collapse onto the quartiles and every different value is flagged. A note
+  warns of this; read the flags as "different", not "extreme".
+- Fewer than 4 values: nothing is assessed or flagged. Below 30 sites both rules
+  are unstable.
+- Z threshold too high for n: the largest possible |Z| is (n - 1) / sqrt(n), so
+  with n = 10 it is 2.85 and a threshold of 3 can never flag anything. A note
+  says when this applies.
+- Blank values are not assessed and are counted.
+- The Z-score rule is itself affected by the outliers: they inflate the mean and
+  SD, which hides them (masking). The IQR rule is more resistant to this.
+
+Skewness limits both rules. They assume values are roughly symmetric about the
+centre. Species richness is a bounded count, usually right-skewed with few
+very rich sites. In a skewed sample the long tail sits far from the median, so
+the IQR rule flags many ordinary tail values on that side and few or none on the
+short side, and the Z-score rule is dragged towards the tail by its own mean and
+SD. Even for a perfectly regular distribution the rules flag some points: they
+describe distance from the bulk of this sample, not an error rate. If the data
+are skewed, flags should be viewed beside a histogram or a transformed scale
+(for example log), where the picture can change; this module reports on the raw
+scale only. For the generated data the IQR rule flags 5 low sites and the Z rule
+none, and all are valid generated sites.
+
+Errors versus unusual observations. A flag is a prompt for a question, not an
+answer.
+- An error is a value that is wrong: a mistyped or mis-merged ID, a site given
+  records from another site, a survey effort recorded wrongly, duplicated or
+  lost records, a species misidentified. Evidence: it fails a quality check
+  (src/data_quality.py), contradicts other records or the field notes, is
+  impossible (negative, beyond the number of species), or is traced to a known
+  processing step. Errors should be corrected at the source or excluded, with
+  the reason recorded.
+- An unusual observation is a correct value from a genuinely different place:
+  a species-rich reserve, a degraded urban plot, a site with much more or less
+  effort, a habitat with naturally few species. These are real information
+  about the variation being studied. Removing them makes the spread look
+  smaller than it is and can bias the mean, the interval and any conclusion.
+- Low richness is often an effort effect, not a poor site: check
+  effort_status and total_effort_minutes (carried into the export) and how many
+  surveys the site has before reading a low value as unusual biodiversity.
+The numbers alone cannot separate these, which is why nothing is removed
+automatically. Any exclusion must be reported alongside results with and without
+the flagged sites.

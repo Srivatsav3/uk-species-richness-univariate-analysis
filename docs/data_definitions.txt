@@ -327,3 +327,21 @@ answer.
 The numbers alone cannot separate these, which is why nothing is removed
 automatically. Any exclusion must be reported alongside results with and without
 the flagged sites.
+
+FIGURES
+Built by src/visualization.py (python -m src.visualization --source "<label>").
+PNG files are written to outputs/figures/ (ignored by Git) with the non-interactive
+Agg backend, and every figure is closed after saving.
+- Counts such as species richness are binned one whole number per bar, with bar
+  edges half-way between integers, so no bar is split and empty values show as
+  gaps. --bin-width N groups N whole numbers per bar (labelled "60-61"); beyond 40
+  bars wider bins are chosen automatically. Non-count data uses numpy's automatic
+  bins, a bin count (--bins) or a width.
+- Each histogram states the sample size (n, in sites), the source label, the mean
+  (solid line) and the median (dashed line) with their values, and has labelled
+  axes with whole-number ticks. The source label is required: say whether the data
+  are synthetic, cleaned, or real, because the figure alone cannot show it.
+- A histogram shows the shape of the observed values. It does not show the
+  uncertainty of the mean, effort differences between sites, or dependence
+  between neighbouring sites.
+

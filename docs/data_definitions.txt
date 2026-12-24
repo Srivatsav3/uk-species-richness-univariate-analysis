@@ -345,3 +345,33 @@ Agg backend, and every figure is closed after saving.
   uncertainty of the mean, effort differences between sites, or dependence
   between neighbouring sites.
 
+Box plots (python -m src.visualization --plot boxplot [--group-by habitat_type]
+[--whisker-multiplier K]; both plots at once with --plot both). All plotting code
+is in src/visualization.py.
+- The box runs from Q1 to Q3 with the median as a thick line (quartiles by the
+  linear method, the same as the statistics and outlier modules). Whiskers reach
+  the furthest value that is within K x IQR of the box (K = 1.5 by default, the
+  same default as the outlier rule). The whisker ends at an observed value, not at
+  the fence, so it can be shorter than K x IQR.
+- Open circles are values beyond the whiskers. With the same K these are exactly the
+  sites that the IQR rule in src/outlier_detection.py flags. A value exactly on a
+  fence is inside.
+- Empty data is an error. A constant sample draws a box with no width and a note;
+  an IQR of 0 with some variation puts every different value beyond a whisker, and
+  the figure says so. Fewer than 4 values are drawn with a warning that quartiles
+  say little.
+- With --group-by, quartiles, whiskers and circles are worked out within each group
+  and each label shows its n. A site can be a circle in its group but not in the
+  all-sites plot, or the reverse. Small groups (below about 20) give unstable boxes.
+
+Reading the circles. They are a description of position, not a finding. In a
+symmetric sample a few circles are expected by chance (about 0.7% of values with
+K = 1.5 for a normal distribution). In a right-skewed count there are many on the
+long side, because the box sits near the bulk of the values: that is the shape of
+the distribution, not a set of faulty sites. A circle can be an error (a mistyped,
+merged or lost record), a real but unusual site, or low effort that left a site
+under-recorded, and the plot cannot say which. Check data quality, the site's
+survey count and effort, and its habitat before deciding anything, and keep the
+site in the analysis unless a documented reason says otherwise. Nothing is ever
+removed because a circle is drawn.
+

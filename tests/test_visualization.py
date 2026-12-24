@@ -311,3 +311,206 @@ def test_cli_errors(tmp_path):
         main(["--input", str(source), "--column", "nope"])
     with pytest.raises(SystemExit, match="bin_width"):
         main(["--input", str(source), "--bin-width", "-1"])
+
+
+# --- box plots ----------------------------------------------------------------------
+
+from src.outlier_detection import OutlierConfig, find_outliers  # noqa: E402
+from src.visualization import (  # noqa: E402
+    BoxplotConfig,
+    box_stats,
+    draw_boxplot,
+    plot_boxplot,
+)
+
+# 1..9 and 30: q1 3.25, median 5.5, q3 7.75, IQR 4.5, fences -3.5 and 14.5.
+KNOWN = [*range(1, 10), 30]
+
+
+def test_box_stats_known_values():
+    st = box_stats(KNOWN)
+    assert (st.n, st.q1, st.median, st.q3, st.iqr) == (10, 3.25, 5.5, 7.75, 4.5)
+    assert (st.lower_fence, st.upper_fence) == (-3.5, 14.5)
+    assert (st.whisker_low, st.whisker_high) == (1.0, 9.0)  # furthest inside, not fence
+    assert st.beyond == (30.0,) and st.notes == ()
+
+
+def test_whisker_multiplier_is_configurable():
+    far = box_stats(KNOWN, 3.0)
+    assert far.upper_fence == pytest.approx(21.25) and far.beyond == (30.0,)
+    farther = box_stats(KNOWN, 5.0)
+    assert farther.upper_fence == pytest.approx(30.25)
+    assert farther.beyond == () and farther.whisker_high == 30.0
+    tight = box_stats(KNOWN, 0.4)  # lower fence 1.45
+    assert tight.beyond == (1.0, 30.0) and tight.whisker_low == 2.0
+
+
+@pytest.mark.parametrize("multiplier", [1.5, 3.0, 0.5])
+def test_whiskers_agree_with_the_outlier_rule(multiplier):
+    values = np.random.default_rng(4).exponential(10, 200)
+    table = pd.DataFrame(
+        {"sampling_site": [f"S{i}" for i in range(200)], "species_richness": values}
+    )
+    flagged = find_outliers(table, config=OutlierConfig(iqr_multiplier=multiplier))
+    st = box_stats(values, multiplier)
+    assert sorted(st.beyond) == pytest.approx(
+        sorted(flagged.table.loc[flagged.table["iqr_flag"], "value"])
+    )
+    assert (st.lower_fence, st.upper_fence) == pytest.approx(
+        (flagged.boundaries.iqr_lower, flagged.boundaries.iqr_upper)
+    )
+
+
+def test_values_on_a_fence_stay_inside_the_whiskers():
+    st = box_stats([1, 2, 3, 4, 5, 6, 7, 8.0 + 0.0])
+    on_fence = box_stats([1, 2, 3, 4, 5, 6, 7, 6.25 + 1.5 * 3.5])
+    assert on_fence.beyond == () and on_fence.whisker_high == on_fence.upper_fence
+    assert st.beyond == ()
+
+
+def test_constant_single_and_zero_iqr_samples():
+    constant = box_stats([4, 4, 4, 4])
+    assert (constant.iqr, constant.whisker_low, constant.whisker_high) == (0, 4, 4)
+    assert constant.beyond == () and "all values equal" in constant.notes[0]
+    one = box_stats([9])
+    assert (one.q1, one.median, one.q3) == (9, 9, 9)
+    assert any("only 1 value" in note for note in one.notes)
+    spiked = box_stats([5] * 10 + [9])
+    assert spiked.iqr == 0 and spiked.beyond == (9.0,)
+    assert any("IQR is 0" in note for note in spiked.notes)
+
+
+@pytest.mark.parametrize("values", [[], [None, ""], [math.nan]])
+def test_boxplot_empty_data_is_an_error(values):
+    with pytest.raises(ValueError, match="no values to plot"):
+        box_stats(values)
+    with pytest.raises(ValueError, match="no values to plot"):
+        draw_boxplot(values, SOURCE)
+    assert plt.get_fignums() == []
+
+
+def test_boxplot_saves_a_closed_png(tmp_path):
+    path = plot_boxplot(KNOWN, SOURCE, tmp_path / "b" / "box.png")
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert mpimg.imread(path).shape[0] > 100 and plt.get_fignums() == []
+    with pytest.raises(ValueError, match=r"\.png"):
+        plot_boxplot(KNOWN, SOURCE, tmp_path / "box.pdf")
+
+
+def test_boxplot_labels_and_elements():
+    fig = draw_boxplot(KNOWN, SOURCE, BoxplotConfig(whisker_multiplier=1.5))
+    try:
+        ax = fig.axes[0]
+        assert ax.get_title(loc="left") == f"Source: {SOURCE}"
+        assert "species" in ax.get_xlabel().lower()
+        annotations = {t.get_text() for t in ax.texts}
+        assert {"median 5.5", "Q1 3.25", "Q3 7.75"} <= annotations
+        caption = [t.get_text() for t in fig.texts][-1]
+        assert "n = 10 sites" in caption and "1.5 x IQR" in caption
+        assert "flagged for review, not removed" in caption and "(1)" in caption
+        medians = [ln for ln in ax.lines if ln.get_xdata().tolist() == [5.5, 5.5]]
+        assert medians, "median line missing"
+        fliers = [ln for ln in ax.lines if ln.get_xdata().tolist() == [30.0]]
+        assert fliers, "the value beyond the whisker is not drawn"
+    finally:
+        plt.close(fig)
+
+
+def test_boxplot_groups_show_n_and_work_within_each_group():
+    groups = {"woodland": [10, 11, 12, 13, 14, 60], "urban": [20, 21, 22, 23]}
+    fig = draw_boxplot(groups, SOURCE)
+    try:
+        labels = [t.get_text() for t in fig.axes[0].get_yticklabels()]
+        assert labels == ["woodland (n = 6)", "urban (n = 4)"]
+        caption = [t.get_text() for t in fig.texts][-1]
+        assert "within each group" in caption and "n = 10 sites" in caption
+    finally:
+        plt.close(fig)
+
+
+def test_boxplot_constant_data_draws_with_a_note(tmp_path):
+    fig = draw_boxplot([7, 7, 7, 7], SOURCE)
+    try:
+        assert "all values equal" in [t.get_text() for t in fig.texts][-1]
+    finally:
+        plt.close(fig)
+    assert plot_boxplot([7], SOURCE, tmp_path / "one.png").stat().st_size > 0
+
+
+def test_boxplot_input_validation():
+    for bad in (0, -1, math.nan, math.inf):
+        with pytest.raises(ValueError, match="whisker_multiplier"):
+            BoxplotConfig(whisker_multiplier=bad)
+        with pytest.raises(ValueError, match="whisker_multiplier"):
+            box_stats(KNOWN, bad)
+    with pytest.raises(ValueError, match="dpi"):
+        BoxplotConfig(dpi=1)
+    with pytest.raises(ValueError, match="source label"):
+        draw_boxplot(KNOWN, " ")
+    with pytest.raises(ValueError, match="no groups"):
+        draw_boxplot({}, SOURCE)
+    with pytest.raises(ValueError, match="'empty': no values"):
+        draw_boxplot({"ok": KNOWN, "empty": []}, SOURCE)
+    assert plt.get_fignums() == []
+
+
+def test_cli_boxplot_and_both(tmp_path, capsys):
+    table = tmp_path / "t.csv"
+    pd.DataFrame(
+        {
+            "sampling_site": [f"S{i}" for i in range(10)],
+            "species_richness": KNOWN,
+            "habitat_type": ["a"] * 5 + ["b"] * 4 + [""],
+        }
+    ).to_csv(table, index=False)
+    out = tmp_path / "box.png"
+    main(
+        [
+            "--input",
+            str(table),
+            "--plot",
+            "boxplot",
+            "--output",
+            str(out),
+            "--source",
+            "T",
+        ]
+    )
+    assert out.read_bytes()[:4] == b"\x89PNG"
+    grouped = tmp_path / "grouped.png"
+    main(
+        [
+            "--input",
+            str(table),
+            "--plot",
+            "boxplot",
+            "--group-by",
+            "habitat_type",
+            "--whisker-multiplier",
+            "3",
+            "--output",
+            str(grouped),
+        ]
+    )
+    assert grouped.is_file()
+    assert capsys.readouterr().out.count("Wrote") == 2
+    assert plt.get_fignums() == []
+
+
+def test_cli_boxplot_errors(tmp_path):
+    table = write_table(tmp_path / "t.csv")
+    with pytest.raises(SystemExit, match="cannot be used with --plot both"):
+        main(
+            [
+                "--input",
+                str(table),
+                "--plot",
+                "both",
+                "--output",
+                str(tmp_path / "x.png"),
+            ]
+        )
+    with pytest.raises(SystemExit, match="no column 'nope'"):
+        main(["--input", str(table), "--plot", "boxplot", "--group-by", "nope"])
+    with pytest.raises(SystemExit, match="whisker_multiplier"):
+        main(["--input", str(table), "--plot", "boxplot", "--whisker-multiplier", "0"])

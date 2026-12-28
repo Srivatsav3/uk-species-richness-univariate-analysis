@@ -375,3 +375,40 @@ survey count and effort, and its habitat before deciding anything, and keep the
 site in the analysis unless a documented reason says otherwise. Nothing is ever
 removed because a circle is drawn.
 
+Density (KDE), cumulative (ECDF) and normal Q-Q plots (python -m src.visualization
+--plot kde|ecdf|qq, or --plot all for every figure; --bandwidth H sets the KDE
+smoothing). Each states n and the source, and each is saved as a PNG and closed.
+- Density curve. A Gaussian kernel density estimate is drawn over histogram bars on
+  the same density scale. The bandwidth (the width of each kernel, in species) is
+  Silverman's rule unless set, and is printed on the figure: a larger bandwidth
+  smooths more, a smaller one follows every bump. Richness is a whole number, so
+  smoothing is a convenience, not a fact about the sites: the curve is positive
+  between integers where no site can exist, it can show a bump that is only the
+  bandwidth, and its height at a whole number is not the share of sites with that
+  richness (the bar is). Use the bars for the counts and the curve for the overall
+  shape. The curve is cut at 0 because counts cannot be negative. With fewer than
+  10 values the curve mostly reflects the bandwidth, and the figure says so.
+- Cumulative distribution (ECDF). A step function: the height at x is the share of
+  sites with richness at or below x, with one step per distinct value. Nothing is
+  binned or smoothed, so it suits counts directly. Read medians and quartiles off
+  where the curve crosses 50%, 25% and 75%; steepness shows where values are
+  concentrated and a long flat stretch shows a gap in the observed values. Two
+  samples can be compared by how far apart their curves sit at the same x.
+- Normal Q-Q plot. The sorted values are plotted against the normal quantiles at
+  positions (i - 0.5) / n, with a line through the sample quartiles and the matching
+  normal quartiles. Points near the line fit a normal shape up to location and
+  spread. A bow (curve in one direction) means skew: points below the line at the
+  left and above it at the right is a long right tail, the reverse a long left tail.
+  An S-shape means heavy or light tails, and isolated points at the ends are
+  extremes that the outlier rules may flag. Whole-number counts form flat runs of
+  tied points, which is not a departure from normality by itself. The plot is a
+  picture of departures, not a test: with few sites, normal data wander around the
+  line, and with many sites small departures are visible that do not matter for a
+  mean. Use it with the Shapiro-Wilk result in UNIVARIATE STATISTICS, and remember
+  that neighbouring sites may not be independent.
+- Small and constant samples. Empty data is an error. A constant sample (or a single
+  value) has no spread: the density plot shows the bars with a note and no curve,
+  the ECDF is one step from 0% to 100%, and the Q-Q plot shows the points with no
+  reference line. Under 10 values (under 8 for the Q-Q plot) the figure carries a
+  warning that the shape is not reliable.
+

@@ -11,11 +11,22 @@ import pytest
 
 from src.visualization import (
     HistogramConfig,
+    KdeConfig,
+    ShapePlotConfig,
+    draw_ecdf,
     draw_histogram,
+    draw_kde,
+    draw_qq,
+    ecdf,
     histogram_bins,
     is_discrete,
+    kde_curve,
     main,
+    plot_ecdf,
     plot_histogram,
+    plot_kde,
+    plot_qq,
+    qq_stats,
 )
 
 COUNTS = [60, 62, 62, 63, 63, 63, 65, 70, 70, 71]
@@ -514,3 +525,291 @@ def test_cli_boxplot_errors(tmp_path):
         main(["--input", str(table), "--plot", "boxplot", "--group-by", "nope"])
     with pytest.raises(SystemExit, match="whisker_multiplier"):
         main(["--input", str(table), "--plot", "boxplot", "--whisker-multiplier", "0"])
+
+
+# --- KDE, ECDF and normal Q-Q plots -------------------------------------------------
+
+SHAPE_PLOTS = [
+    (draw_kde, plot_kde),
+    (draw_ecdf, plot_ecdf),
+    (draw_qq, plot_qq),
+]
+EMPTY = [[], [None, ""], [math.nan]]
+
+
+def caption_of(fig):
+    return [t.get_text() for t in fig.texts][-1]
+
+
+def test_ecdf_known_values():
+    x, cumulative = ecdf([3, 1, 2, 2, 4, None])
+    assert x.tolist() == [1, 2, 3, 4]
+    assert cumulative.tolist() == [0.2, 0.6, 0.8, 1.0]
+
+
+def test_ecdf_constant_and_single_value():
+    for values in ([5, 5, 5], [5]):
+        x, cumulative = ecdf(values)
+        assert x.tolist() == [5] and cumulative.tolist() == [1.0]
+
+
+def test_kde_curve_integrates_to_one_and_peaks_near_the_centre():
+    rng = np.random.default_rng(1)
+    data = rng.normal(100, 5, 400)
+    curve = kde_curve(data)
+    area = np.trapezoid(curve.density, curve.x)
+    assert area == pytest.approx(1.0, abs=0.01)
+    assert abs(curve.x[np.argmax(curve.density)] - 100) < 3
+    # Silverman: h = (n * 3 / 4) ** (-1/5) * sd
+    assert curve.bandwidth == pytest.approx((400 * 3 / 4) ** -0.2 * data.std(ddof=1))
+    assert not curve.cut_at_zero
+
+
+def test_kde_bandwidth_is_configurable_and_smooths_more_when_larger():
+    data = [60, 62, 62, 63, 63, 63, 65, 70, 70, 71]
+    narrow, wide = kde_curve(data, 0.5), kde_curve(data, 4.0)
+    assert narrow.bandwidth == pytest.approx(0.5)
+    assert wide.bandwidth == pytest.approx(4.0)
+    assert narrow.density.max() > wide.density.max()
+
+
+def test_kde_curve_stops_at_zero_for_non_negative_data():
+    curve = kde_curve([0, 1, 1, 2, 3, 5])
+    assert curve.cut_at_zero and curve.x[0] == 0.0
+    assert not kde_curve([-3, -1, 0, 2, 4]).cut_at_zero
+
+
+@pytest.mark.parametrize("values", [[7], [7, 7, 7], [4.5, 4.5]])
+def test_kde_curve_needs_two_different_values(values):
+    with pytest.raises(ValueError, match="at least 2 different values"):
+        kde_curve(values)
+
+
+def test_qq_stats_line_goes_through_the_quartiles():
+    rng = np.random.default_rng(2)
+    data = rng.normal(70, 4, 300)
+    stats = qq_stats(data)
+    assert stats.n == 300 and not stats.has_ties
+    assert np.all(np.diff(stats.theoretical) > 0)
+    assert stats.observed.tolist() == sorted(data)
+    # for normal data the line is close to mean + sd * z
+    assert stats.intercept == pytest.approx(70, abs=1)
+    assert stats.slope == pytest.approx(4, abs=0.6)
+
+
+def test_qq_stats_normal_quantiles_are_symmetric_hazen_positions():
+    stats = qq_stats([1, 2, 3, 4])
+    # positions 0.125, 0.375, 0.625, 0.875
+    assert stats.theoretical == pytest.approx(
+        [-1.1503, -0.3186, 0.3186, 1.1503], abs=1e-3
+    )
+
+
+def test_qq_stats_constant_and_spiked_data_have_no_line():
+    constant = qq_stats([7, 7, 7, 7])
+    assert constant.slope is None and constant.intercept is None and constant.has_ties
+    spiked = qq_stats([5] * 8 + [9, 1])
+    assert spiked.slope is None
+
+
+@pytest.mark.parametrize("values", EMPTY)
+def test_shape_plots_reject_empty_data(values):
+    for draw, _ in SHAPE_PLOTS:
+        with pytest.raises(ValueError, match="no values to plot"):
+            draw(values, SOURCE)
+    for function in (ecdf, qq_stats, kde_curve):
+        with pytest.raises(ValueError, match="no values to plot"):
+            function(values)
+    assert plt.get_fignums() == []
+
+
+@pytest.mark.parametrize(("draw", "plot"), SHAPE_PLOTS)
+def test_shape_plots_save_a_closed_png(draw, plot, tmp_path):
+    path = plot(COUNTS, SOURCE, tmp_path / "sub" / "fig.png")
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    height, width = mpimg.imread(path).shape[:2]
+    config = ShapePlotConfig()
+    assert (width, height) == (
+        int(config.figsize[0] * config.dpi),
+        int(config.figsize[1] * config.dpi),
+    )
+    assert plt.get_fignums() == []
+    with pytest.raises(ValueError, match=r"\.png"):
+        plot(COUNTS, SOURCE, tmp_path / "fig.pdf")
+    assert plt.get_fignums() == []
+
+
+@pytest.mark.parametrize(("draw", "plot"), SHAPE_PLOTS)
+def test_shape_plots_close_the_figure_when_saving_fails(draw, plot, tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("not a folder")
+    with pytest.raises(OSError):
+        plot(COUNTS, SOURCE, blocker / "fig.png")
+    assert plt.get_fignums() == []
+
+
+@pytest.mark.parametrize(("draw", "plot"), SHAPE_PLOTS)
+def test_shape_plots_need_a_source_label(draw, plot):
+    for bad in ("", "   "):
+        with pytest.raises(ValueError, match="source label"):
+            draw(COUNTS, bad)
+    assert plt.get_fignums() == []
+
+
+@pytest.mark.parametrize(("draw", "plot"), SHAPE_PLOTS)
+@pytest.mark.parametrize("values", [[7], [7, 7, 7, 7], [3, 9]])
+def test_shape_plots_handle_tiny_and_constant_samples(draw, plot, values, tmp_path):
+    fig = draw(values, SOURCE)
+    try:
+        assert "Only" in caption_of(fig)  # fewer than 10 values: flagged
+    finally:
+        plt.close(fig)
+    assert plot(values, SOURCE, tmp_path / "tiny.png").stat().st_size > 0
+
+
+def test_kde_without_a_curve_says_why_and_still_draws_the_bars():
+    fig = draw_kde([7, 7, 7, 7], SOURCE)
+    try:
+        ax = fig.axes[0]
+        assert "all values are equal" in caption_of(fig)
+        assert len(ax.patches) >= 1 and len(ax.lines) == 0
+    finally:
+        plt.close(fig)
+    fig = draw_kde([7], SOURCE)
+    try:
+        assert "only one value" in caption_of(fig)
+    finally:
+        plt.close(fig)
+
+
+def test_kde_figure_labels_and_discrete_warning():
+    fig = draw_kde(COUNTS, SOURCE, KdeConfig(bandwidth=2.0))
+    try:
+        ax = fig.axes[0]
+        assert ax.get_title(loc="left") == f"Source: {SOURCE}"
+        assert "species" in ax.get_xlabel().lower() and ax.get_ylabel() == "Density"
+        assert len(ax.lines) == 1 and len(ax.patches) >= 5
+        caption = caption_of(fig).replace("\n", " ")
+        assert "n = 10 sites" in caption and "bandwidth 2" in caption
+        assert "set by you" in caption
+        assert "whole numbers" in caption and "values no site can have" in caption
+    finally:
+        plt.close(fig)
+
+
+def test_kde_continuous_data_has_no_whole_number_warning_and_uses_silverman():
+    rng = np.random.default_rng(3)
+    fig = draw_kde(rng.normal(10.5, 2.2, 200), SOURCE)
+    try:
+        caption = caption_of(fig).replace("\n", " ")
+        assert "whole numbers" not in caption and "Silverman" in caption
+    finally:
+        plt.close(fig)
+
+
+def test_ecdf_figure_is_a_step_function_ending_at_100_percent():
+    fig = draw_ecdf(COUNTS, SOURCE)
+    try:
+        ax = fig.axes[0]
+        assert ax.get_title(loc="left") == f"Source: {SOURCE}"
+        step = ax.lines[0]
+        y = step.get_ydata()
+        assert y[0] == 0.0 and y[-1] == 1.0 and np.all(np.diff(y) >= 0)
+        assert ax.get_ylim()[1] > 1.0
+        assert any("median 63" in t.get_text() for t in ax.get_legend().get_texts())
+        assert "at or below" in caption_of(fig) and "n = 10 sites" in caption_of(fig)
+    finally:
+        plt.close(fig)
+
+
+def test_ecdf_constant_sample_is_one_step():
+    fig = draw_ecdf([7, 7, 7, 7], SOURCE)
+    try:
+        assert "single step from 0% to 100%" in caption_of(fig)
+    finally:
+        plt.close(fig)
+
+
+def test_qq_figure_elements_and_notes():
+    fig = draw_qq(COUNTS, SOURCE)
+    try:
+        ax = fig.axes[0]
+        assert ax.get_title(loc="left") == f"Source: {SOURCE}"
+        assert "normal quantile" in ax.get_xlabel().lower()
+        assert len(ax.collections[0].get_offsets()) == 10
+        assert len(ax.lines) == 1  # the quartile line
+        caption = caption_of(fig).replace("\n", " ")
+        assert "Tied counts" in caption and "skew or heavy tails" in caption
+    finally:
+        plt.close(fig)
+
+
+def test_qq_constant_sample_has_points_but_no_line():
+    fig = draw_qq([7, 7, 7, 7, 7, 7, 7, 7, 7, 7], SOURCE)
+    try:
+        ax = fig.axes[0]
+        assert len(ax.lines) == 0 and len(ax.collections[0].get_offsets()) == 10
+        assert "No reference line" in caption_of(fig).replace("\n", " ")
+    finally:
+        plt.close(fig)
+
+
+def test_shape_plot_config_validation():
+    with pytest.raises(ValueError, match="dpi"):
+        ShapePlotConfig(dpi=1)
+    for bad in (0, -1, math.nan, math.inf):
+        with pytest.raises(ValueError, match="bandwidth"):
+            KdeConfig(bandwidth=bad)
+    assert KdeConfig(bandwidth=1.5).bandwidth == 1.5
+
+
+def test_shape_plot_size_and_title_are_configurable(tmp_path):
+    config = ShapePlotConfig(title="My title", figsize=(4, 3), dpi=100)
+    fig = draw_ecdf(COUNTS, SOURCE, config)
+    try:
+        assert fig.get_suptitle() == "My title"
+    finally:
+        plt.close(fig)
+    path = plot_ecdf(COUNTS, SOURCE, tmp_path / "s.png", config)
+    assert mpimg.imread(path).shape[:2] == (300, 400)
+
+
+def test_cli_draws_kde_ecdf_and_qq(tmp_path, capsys):
+    table = write_table(tmp_path / "t.csv")
+    for name in ("kde", "ecdf", "qq"):
+        out = tmp_path / f"{name}.png"
+        extra = ["--bandwidth", "2"] if name == "kde" else []
+        main(["--input", str(table), "--plot", name, "--output", str(out), *extra])
+        assert out.read_bytes()[:4] == b"\x89PNG"
+    assert capsys.readouterr().out.count("Wrote") == 3
+    assert plt.get_fignums() == []
+
+
+def test_cli_all_writes_every_plot_and_refuses_one_output(
+    tmp_path, monkeypatch, capsys
+):
+    import src.visualization as module
+
+    monkeypatch.setattr(module, "DEFAULT_OUTPUT", tmp_path / "figures")
+    table = write_table(tmp_path / "t.csv")
+    main(["--input", str(table), "--plot", "all", "--source", "T"])
+    names = sorted(p.name for p in (tmp_path / "figures").iterdir())
+    assert names == [
+        f"species_richness_{kind}.png"
+        for kind in ("boxplot", "ecdf", "histogram", "kde", "qq")
+    ]
+    assert capsys.readouterr().out.count("Wrote") == 5
+    with pytest.raises(SystemExit, match="cannot be used with --plot all"):
+        main(
+            [
+                "--input",
+                str(table),
+                "--plot",
+                "all",
+                "--output",
+                str(tmp_path / "x.png"),
+            ]
+        )
+    with pytest.raises(SystemExit, match="bandwidth"):
+        main(["--input", str(table), "--plot", "kde", "--bandwidth", "-1"])
+    assert plt.get_fignums() == []

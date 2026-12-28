@@ -1,4 +1,4 @@
-"""Histograms and box plots of a site-level variable, saved as PNG files.
+"""Histograms, box plots, KDE, ECDF and normal Q-Q plots, saved as PNG files.
 
 Whole-number counts such as species richness get one bar per value (or per
 `bin_width` values), so bars are not split by empty bins. Each figure shows the
@@ -9,12 +9,19 @@ Box plots use the same quartiles and IQR fences as src/outlier_detection.py, so 
 point beyond a whisker is exactly a site that rule flags for review. It is a prompt
 to look, not a verdict (docs/data_definitions.txt, FIGURES).
 
-Run with: python -m src.visualization [--plot histogram|boxplot|both]
-[--source LABEL] [--bin-width N] [--whisker-multiplier K] [--group-by COLUMN]
+The density (KDE) plot smooths counts, so it is drawn over the histogram bars and
+says so; the ECDF is a step function that needs no smoothing; the Q-Q plot compares
+the sorted values with normal quantiles. Constant and very small samples are drawn
+with a note, and empty data is an error.
+
+Run with: python -m src.visualization
+[--plot histogram|boxplot|kde|ecdf|qq|both|all] [--source LABEL] [--bin-width N]
+[--whisker-multiplier K] [--group-by COLUMN] [--bandwidth H]
 """
 
 import argparse
 import math
+import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,7 +33,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
-from matplotlib.ticker import MaxNLocator  # noqa: E402
+from matplotlib.ticker import MaxNLocator, PercentFormatter  # noqa: E402
+from scipy.stats import gaussian_kde, norm  # noqa: E402
 
 from src.analysis import DEFAULT_OUTPUT as ANALYSIS_DIR  # noqa: E402
 from src.analysis import RICHNESS_FILE  # noqa: E402
@@ -469,12 +477,410 @@ def plot_boxplot(
     return _save_png(draw_boxplot(values, source, config), path, config.dpi)
 
 
+# --- KDE, ECDF and normal Q-Q plots ----------------------------------------------
+
+KDE_POINTS = 512
+FEW_VALUES = 10  # below this the shape of a density curve or ECDF is mostly noise
+QQ_FEW_VALUES = 8
+CAPTION_WIDTH = 110  # characters per caption line
+
+
+@dataclass(frozen=True)
+class ShapePlotConfig:
+    """Labels and size shared by the KDE, ECDF and Q-Q plots."""
+
+    title: str | None = None
+    xlabel: str = "Species richness (species recorded per site)"
+    unit: str = "sites"
+    figsize: tuple[float, float] = (8.0, 5.0)
+    dpi: int = 150
+
+    def __post_init__(self):
+        if self.dpi < 50:
+            raise ValueError("dpi must be at least 50")
+
+
+@dataclass(frozen=True)
+class KdeConfig(ShapePlotConfig):
+    """bandwidth: the kernel's standard deviation in the units of the data (species).
+
+    None uses Silverman's rule. A larger bandwidth smooths more.
+    """
+
+    bandwidth: float | None = None
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.bandwidth is not None and not (
+            math.isfinite(self.bandwidth) and self.bandwidth > 0
+        ):
+            raise ValueError(f"bandwidth must be positive, got {self.bandwidth}")
+
+
+@dataclass(frozen=True, eq=False)
+class KdeCurve:
+    """A Gaussian kernel density estimate evaluated on a grid."""
+
+    x: np.ndarray
+    density: np.ndarray
+    bandwidth: float  # standard deviation of the kernel, in the units of the data
+    cut_at_zero: bool  # the grid stops at 0 because the data are never negative
+
+
+@dataclass(frozen=True, eq=False)
+class QQStats:
+    """The points and reference line of a normal Q-Q plot.
+
+    theoretical: standard normal quantiles at the plotting positions (i - 0.5) / n.
+    slope and intercept describe the line through the sample quartiles and the
+    matching normal quartiles; both are None when the quartiles are equal (constant
+    or spiked data), because no line can be drawn then.
+    """
+
+    n: int
+    theoretical: np.ndarray
+    observed: np.ndarray
+    slope: float | None
+    intercept: float | None
+    has_ties: bool
+
+
+def _require_source(source: str) -> str:
+    if not source or not source.strip():
+        raise ValueError("a source label is required (what data is this?)")
+    return source.strip()
+
+
+def _values(values) -> np.ndarray:
+    data, _ = clean_values(values)
+    if len(data) == 0:
+        raise ValueError("no values to plot")
+    return data
+
+
+def kde_curve(
+    values, bandwidth: float | None = None, points: int = KDE_POINTS
+) -> KdeCurve:
+    """Gaussian kernel density estimate; needs at least two different values."""
+    data = _values(values)
+    if len(data) < 2 or np.ptp(data) == 0:
+        raise ValueError("a density curve needs at least 2 different values")
+    spread = float(np.std(data, ddof=1))
+    kde = gaussian_kde(
+        data, bw_method="silverman" if bandwidth is None else bandwidth / spread
+    )
+    h = math.sqrt(float(kde.covariance[0, 0]))
+    low, high = float(data.min()) - 3 * h, float(data.max()) + 3 * h
+    cut = bool(data.min() >= 0 and low < 0)
+    if cut:
+        low = 0.0
+    x = np.linspace(low, high, points)
+    return KdeCurve(x=x, density=kde(x), bandwidth=h, cut_at_zero=cut)
+
+
+def ecdf(values) -> tuple[np.ndarray, np.ndarray]:
+    """Distinct sorted values and the share of the sample at or below each."""
+    data = _values(values)
+    x, counts = np.unique(data, return_counts=True)
+    return x, np.cumsum(counts) / len(data)
+
+
+def qq_stats(values) -> QQStats:
+    """Sorted values against standard normal quantiles, plus the quartile line."""
+    data = np.sort(_values(values))
+    n = len(data)
+    theoretical = norm.ppf((np.arange(1, n + 1) - 0.5) / n)
+    q1, q3 = (float(q) for q in np.quantile(data, [0.25, 0.75], method=QUARTILE_METHOD))
+    slope = intercept = None
+    if q3 > q1:
+        z1, z3 = norm.ppf([0.25, 0.75])
+        slope = float((q3 - q1) / (z3 - z1))
+        intercept = float(q1 - slope * z1)
+    return QQStats(
+        n=n,
+        theoretical=theoretical,
+        observed=data,
+        slope=slope,
+        intercept=intercept,
+        has_ties=len(np.unique(data)) < n,
+    )
+
+
+def _new_axes(config: ShapePlotConfig):
+    return plt.subplots(figsize=config.figsize, dpi=config.dpi)
+
+
+def _finish(
+    fig: Figure,
+    ax,
+    source: str,
+    config: ShapePlotConfig,
+    title: str,
+    ylabel: str,
+    lines: list[str],
+) -> None:
+    """Titles, labels, grid and the caption shared by the three plots."""
+    fig.suptitle(
+        config.title or title, fontsize=14, fontweight="bold", x=0.01, ha="left"
+    )
+    ax.set_title(f"Source: {source}", fontsize=10, color="#444", loc="left")
+    ax.set_xlabel(config.xlabel, fontsize=11)
+    ax.set_ylabel(ylabel, fontsize=11)
+    ax.tick_params(labelsize=10)
+    ax.grid(color="#ddd", lw=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    wrapped = [part for line in lines for part in textwrap.wrap(line, CAPTION_WIDTH)]
+    fig.text(0.01, 0.01, "\n".join(wrapped), fontsize=8, color="#444", va="bottom")
+    fig.tight_layout(rect=(0, 0.04 + 0.027 * len(wrapped), 1, 0.95))
+
+
+def draw_kde(values, source: str, config: KdeConfig | None = None) -> Figure:
+    """Kernel density curve over density-scaled histogram bars. Caller closes it.
+
+    Counts are whole numbers, so the curve is a smoothed summary of the shape that
+    spills between the integers; the bars carry the actual counts. A sample with
+    fewer than 2 different values has no spread to smooth: the bars are drawn with
+    a note and no curve.
+    """
+    config = config or KdeConfig()
+    source = _require_source(source)
+    data = _values(values)
+    n = len(data)
+    discrete = is_discrete(data)
+    curve = None
+    if n >= 2 and np.ptp(data) > 0:
+        curve = kde_curve(data, config.bandwidth)
+    fig, ax = _new_axes(config)
+    try:
+        ax.hist(
+            data,
+            bins=histogram_bins(data),
+            density=True,
+            color=BAR_COLOUR,
+            edgecolor="white",
+            alpha=0.75,
+            label="Observed values (bars)",
+        )
+        lines = [f"n = {n:,} {config.unit}."]
+        if curve is not None:
+            rule = "set by you" if config.bandwidth else "Silverman's rule"
+            ax.plot(
+                curve.x,
+                curve.density,
+                color=MEDIAN_COLOUR,
+                lw=2.4,
+                label=f"Kernel density (bandwidth {curve.bandwidth:.2f})",
+            )
+            lines[0] += (
+                f" Curve: Gaussian kernel, bandwidth {curve.bandwidth:.3g} "
+                f"species ({rule}); a larger bandwidth smooths more."
+            )
+            if curve.cut_at_zero:
+                lines.append("The curve stops at 0: counts cannot be negative.")
+        else:
+            reason = "only one value" if n == 1 else "all values are equal"
+            lines.append(
+                f"No density curve: {reason}, so there is no spread to smooth."
+            )
+        if discrete:
+            lines.append(
+                "Counts are whole numbers: the curve smooths between them and rises "
+                "over values no site can have. Read the bars for the counts and the "
+                "curve for the overall shape only."
+            )
+        if n < FEW_VALUES:
+            lines.append(
+                f"Only {n} value(s): the curve mostly reflects the bandwidth, "
+                "not the population."
+            )
+        if discrete:
+            ax.xaxis.set_major_locator(MaxNLocator(nbins=MAX_TICKS, integer=True))
+        ax.legend(frameon=False, loc="upper right", fontsize=9)
+        _finish(
+            fig,
+            ax,
+            source,
+            config,
+            "Smoothed distribution of species richness",
+            "Density",
+            lines,
+        )
+    except Exception:
+        plt.close(fig)
+        raise
+    return fig
+
+
+def draw_ecdf(values, source: str, config: ShapePlotConfig | None = None) -> Figure:
+    """Empirical cumulative distribution: share of sites at or below each value.
+
+    A step function with one step per distinct value, so nothing is binned or
+    smoothed and it works for whole-number counts as they are. A constant sample is
+    a single step from 0% to 100%. The caller closes the figure.
+    """
+    config = config or ShapePlotConfig()
+    source = _require_source(source)
+    data = _values(values)
+    n = len(data)
+    x, cumulative = ecdf(data)
+    median = float(np.median(data))
+    span = float(x[-1] - x[0])
+    pad = 0.05 * span if span > 0 else 1.0
+    fig, ax = _new_axes(config)
+    try:
+        ax.step(
+            np.concatenate(([x[0] - pad], x, [x[-1] + pad])),
+            np.concatenate(([0.0], cumulative, [1.0])),
+            where="post",
+            color=MEDIAN_COLOUR,
+            lw=2.2,
+        )
+        if len(x) <= 30:
+            ax.plot(x, cumulative, "o", color=MEDIAN_COLOUR, ms=4)
+        ax.axvline(
+            median, color=MEAN_COLOUR, ls="--", lw=1.6, label=f"median {median:g}"
+        )
+        ax.axhline(0.5, color="#999", ls=":", lw=1)
+        ax.set_ylim(-0.02, 1.02)
+        ax.yaxis.set_major_formatter(PercentFormatter(1.0))
+        if is_discrete(data):
+            ax.xaxis.set_major_locator(MaxNLocator(nbins=MAX_TICKS, integer=True))
+        ax.legend(frameon=False, loc="lower right", fontsize=9)
+        lines = [
+            f"n = {n:,} {config.unit}. Height at x = share of sites with richness at "
+            f"or below x. One step per distinct value ({len(x)}); nothing is binned "
+            "or smoothed."
+        ]
+        if len(x) == 1:
+            lines.append("All values equal: a single step from 0% to 100%.")
+        if n < FEW_VALUES:
+            lines.append(
+                f"Only {n} value(s): each step is large and the curve is rough."
+            )
+        _finish(
+            fig,
+            ax,
+            source,
+            config,
+            "Cumulative distribution of species richness",
+            "Share of sites at or below this richness",
+            lines,
+        )
+    except Exception:
+        plt.close(fig)
+        raise
+    return fig
+
+
+def draw_qq(values, source: str, config: ShapePlotConfig | None = None) -> Figure:
+    """Normal Q-Q plot: sorted values against normal quantiles. Caller closes it.
+
+    Points near the line are consistent with a normal shape; systematic curvature
+    or points leaving the line at the ends are departures from it. Whole-number
+    counts form flat runs of tied points. A constant sample has no line.
+    """
+    config = config or ShapePlotConfig(xlabel="Theoretical normal quantile (z)")
+    source = _require_source(source)
+    stats = qq_stats(values)
+    fig, ax = _new_axes(config)
+    try:
+        if stats.slope is not None:
+            ends = np.array([stats.theoretical[0], stats.theoretical[-1]])
+            ax.plot(
+                ends,
+                stats.intercept + stats.slope * ends,
+                color=MEAN_COLOUR,
+                lw=1.8,
+                label="Line through the quartiles",
+                zorder=1,
+            )
+            ax.legend(frameon=False, loc="upper left", fontsize=9)
+        ax.scatter(
+            stats.theoretical,
+            stats.observed,
+            s=22,
+            color=MEDIAN_COLOUR,
+            alpha=0.8,
+            edgecolor="white",
+            linewidth=0.4,
+            zorder=2,
+        )
+        lines = [
+            f"n = {stats.n:,} {config.unit}. Observed values against normal quantiles "
+            "at positions (i - 0.5) / n. Points close to the line fit a normal shape; "
+            "curves, S-shapes or ends that leave the line mean skew or heavy tails."
+        ]
+        if stats.slope is None:
+            lines.append(
+                "No reference line: the quartiles are equal, so there is no spread "
+                "to compare with a normal curve."
+            )
+        if stats.has_ties:
+            lines.append(
+                "Tied counts form flat runs of points: expected for whole numbers and "
+                "not a departure from normality by itself."
+            )
+        if stats.n < QQ_FEW_VALUES:
+            lines.append(
+                f"Only {stats.n} value(s): even normal data look irregular on a plot "
+                "this small."
+            )
+        _finish(
+            fig,
+            ax,
+            source,
+            config,
+            "Normal Q-Q plot of species richness",
+            "Observed species richness",
+            lines,
+        )
+    except Exception:
+        plt.close(fig)
+        raise
+    return fig
+
+
+def plot_kde(
+    values, source: str, path: Path | str, config: KdeConfig | None = None
+) -> Path:
+    """Draw the density plot and save it as a PNG; the figure is closed."""
+    path = _check_png(path)
+    config = config or KdeConfig()
+    return _save_png(draw_kde(values, source, config), path, config.dpi)
+
+
+def plot_ecdf(
+    values, source: str, path: Path | str, config: ShapePlotConfig | None = None
+) -> Path:
+    """Draw the ECDF and save it as a PNG; the figure is closed."""
+    path = _check_png(path)
+    config = config or ShapePlotConfig()
+    return _save_png(draw_ecdf(values, source, config), path, config.dpi)
+
+
+def plot_qq(
+    values, source: str, path: Path | str, config: ShapePlotConfig | None = None
+) -> Path:
+    """Draw the normal Q-Q plot and save it as a PNG; the figure is closed."""
+    path = _check_png(path)
+    config = config or ShapePlotConfig(xlabel="Theoretical normal quantile (z)")
+    return _save_png(draw_qq(values, source, config), path, config.dpi)
+
+
+PLOTS = ("histogram", "boxplot", "kde", "ecdf", "qq")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--input", type=Path, default=ANALYSIS_DIR / RICHNESS_FILE)
     parser.add_argument("--column", default=DEFAULT_COLUMN)
     parser.add_argument(
-        "--plot", choices=("histogram", "boxplot", "both"), default="histogram"
+        "--plot",
+        choices=(*PLOTS, "both", "all"),
+        default="histogram",
+        help="both = histogram and box plot; all = every plot",
     )
     parser.add_argument(
         "--source", help="label shown on the figure (default: the input file name)"
@@ -488,21 +894,29 @@ def main(argv: list[str] | None = None) -> None:
         "--group-by",
         help="box plot: one box per value of this column, e.g. habitat_type",
     )
-    parser.add_argument("--output", type=Path, help="PNG path (not with --plot both)")
+    parser.add_argument(
+        "--bandwidth",
+        type=float,
+        help="KDE kernel bandwidth in species (default: Silverman)",
+    )
+    parser.add_argument(
+        "--output", type=Path, help="PNG path (one plot only, not with both or all)"
+    )
     args = parser.parse_args(argv)
     if not args.input.is_file():
         raise SystemExit(f"not found: {args.input}\nRun: python -m src.analysis")
-    if args.plot == "both" and args.output:
-        raise SystemExit("error: --output cannot be used with --plot both")
+    if args.plot in ("both", "all") and args.output:
+        raise SystemExit(f"error: --output cannot be used with --plot {args.plot}")
+    chosen = {"both": PLOTS[:2], "all": PLOTS}.get(args.plot, (args.plot,))
     source = args.source or args.input.name
     saved = []
     try:
         values = read_column(args.input, args.column)
-        if args.plot in ("histogram", "both"):
+        if "histogram" in chosen:
             output = args.output or DEFAULT_OUTPUT / f"{args.column}_histogram.png"
             config = HistogramConfig(bins=args.bins, bin_width=args.bin_width)
             saved.append(plot_histogram(values, source, output, config))
-        if args.plot in ("boxplot", "both"):
+        if "boxplot" in chosen:
             output = args.output or DEFAULT_OUTPUT / f"{args.column}_boxplot.png"
             data = values
             if args.group_by:
@@ -518,6 +932,16 @@ def main(argv: list[str] | None = None) -> None:
                 }
             config = BoxplotConfig(whisker_multiplier=args.whisker_multiplier)
             saved.append(plot_boxplot(data, source, output, config))
+        if "kde" in chosen:
+            output = args.output or DEFAULT_OUTPUT / f"{args.column}_kde.png"
+            config = KdeConfig(bandwidth=args.bandwidth)
+            saved.append(plot_kde(values, source, output, config))
+        if "ecdf" in chosen:
+            output = args.output or DEFAULT_OUTPUT / f"{args.column}_ecdf.png"
+            saved.append(plot_ecdf(values, source, output))
+        if "qq" in chosen:
+            output = args.output or DEFAULT_OUTPUT / f"{args.column}_qq.png"
+            saved.append(plot_qq(values, source, output))
     except ValueError as error:
         raise SystemExit(f"error: {error}") from error
     for path in saved:

@@ -9,14 +9,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.analysis import UNKNOWN_REGION, regional_summary
 from src.visualization import (
     HistogramConfig,
     KdeConfig,
+    RegionalBarConfig,
     ShapePlotConfig,
     draw_ecdf,
     draw_histogram,
     draw_kde,
     draw_qq,
+    draw_regional_bar,
+    draw_regional_boxplot,
     ecdf,
     histogram_bins,
     is_discrete,
@@ -26,7 +30,10 @@ from src.visualization import (
     plot_histogram,
     plot_kde,
     plot_qq,
+    plot_regional_bar,
+    plot_regional_boxplot,
     qq_stats,
+    regional_groups,
 )
 
 COUNTS = [60, 62, 62, 63, 63, 63, 65, 70, 70, 71]
@@ -812,4 +819,204 @@ def test_cli_all_writes_every_plot_and_refuses_one_output(
         )
     with pytest.raises(SystemExit, match="bandwidth"):
         main(["--input", str(table), "--plot", "kde", "--bandwidth", "-1"])
+    assert plt.get_fignums() == []
+
+
+# --- regional bar and box plots -----------------------------------------------------
+
+SITES = pd.DataFrame(
+    {
+        "sampling_site": [f"S{i}" for i in range(14)],
+        "region": ["Wales"] * 5
+        + ["England"] * 4
+        + ["Scotland"]
+        + [""] * 2
+        + [None] * 2,
+        "species_richness": [60, 62, 64, 66, 90, 70, 71, 72, 73, 50, 55, 56, 57, 58],
+    }
+)
+CAVEATS = ("not sampled in the same way", "not estimates for the regions", "cause")
+
+
+def regional_caption(fig):
+    return " ".join(caption_of(fig).split())
+
+
+def summary_of(sites=SITES):
+    return regional_summary(sites)
+
+
+def test_regional_groups_order_and_missing_region():
+    groups = regional_groups(SITES)
+    assert list(groups) == ["England", "Scotland", "Wales", UNKNOWN_REGION]
+    assert [len(g) for g in groups.values()] == [4, 1, 5, 4]
+
+
+def test_regional_bar_labels_sample_sizes_and_elements():
+    fig = draw_regional_bar(summary_of(), SOURCE, sites=SITES)
+    try:
+        ax = fig.axes[0]
+        labels = [t.get_text() for t in ax.get_yticklabels()]
+        assert labels == [
+            "England (n = 4)",
+            "Scotland (n = 1)",
+            "Wales (n = 5)",
+            f"{UNKNOWN_REGION} (n = 4)",
+        ]
+        assert ax.get_title(loc="left") == f"Source: {SOURCE}"
+        assert len(ax.patches) == 4 and ax.get_xlim()[0] == 0
+        widths = [bar.get_width() for bar in ax.patches]
+        assert widths == pytest.approx(list(summary_of()["mean"]))
+        assert len(ax.collections) == 4  # one dot cloud per region
+        caption = regional_caption(fig)
+        assert "n = 14 sites in 4 group(s)" in caption and "95% t confidence" in caption
+        assert "Dots: individual sites" in caption
+        for phrase in CAVEATS:
+            assert phrase in caption
+        assert "not assigned to any region" in caption
+    finally:
+        plt.close(fig)
+
+
+def test_regional_bar_interval_lines_follow_the_summary():
+    summary = summary_of()
+    fig = draw_regional_bar(summary, SOURCE)
+    try:
+        spans = {
+            tuple(ln.get_xdata())
+            for ln in fig.axes[0].lines
+            if len(ln.get_xdata()) == 2 and ln.get_ydata()[0] == ln.get_ydata()[1]
+        }
+        wales = summary.set_index("region").loc["Wales"]
+        assert (wales.ci_low, wales.ci_high) in spans
+        assert "Dots" not in regional_caption(fig)  # no site table given
+    finally:
+        plt.close(fig)
+
+
+def test_regional_bar_notes_one_site_and_small_groups():
+    fig = draw_regional_bar(summary_of(), SOURCE)
+    try:
+        caption = regional_caption(fig)
+        assert "Scotland: one site, so no interval can be shown." in caption
+        assert "England: only 4 sites, so the interval is unreliable." in caption
+    finally:
+        plt.close(fig)
+
+
+def test_regional_bar_without_a_missing_region_has_no_unknown_note():
+    sites = SITES[SITES["region"] != ""].dropna(subset=["region"])
+    fig = draw_regional_bar(summary_of(sites), SOURCE)
+    try:
+        assert "not assigned to any region" not in regional_caption(fig)
+    finally:
+        plt.close(fig)
+
+
+def test_regional_bar_input_errors():
+    with pytest.raises(ValueError, match="no regions to plot"):
+        draw_regional_bar(summary_of().iloc[0:0], SOURCE)
+    with pytest.raises(ValueError, match="missing columns: ci_low"):
+        draw_regional_bar(summary_of().drop(columns="ci_low"), SOURCE)
+    with pytest.raises(ValueError, match="source label"):
+        draw_regional_bar(summary_of(), " ")
+    with pytest.raises(ValueError, match="dpi"):
+        RegionalBarConfig(dpi=1)
+    assert plt.get_fignums() == []
+
+
+def test_regional_bar_saves_a_closed_png(tmp_path):
+    path = plot_regional_bar(
+        summary_of(), SOURCE, tmp_path / "r" / "bar.png", sites=SITES
+    )
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert mpimg.imread(path).shape[0] > 100 and plt.get_fignums() == []
+    with pytest.raises(ValueError, match=r"\.png"):
+        plot_regional_bar(summary_of(), SOURCE, tmp_path / "bar.svg")
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    with pytest.raises(OSError):
+        plot_regional_bar(summary_of(), SOURCE, blocker / "bar.png")
+    assert plt.get_fignums() == []
+
+
+def test_regional_bar_with_a_single_region(tmp_path):
+    one = SITES[SITES["region"] == "Wales"]
+    assert plot_regional_bar(summary_of(one), SOURCE, tmp_path / "one.png").is_file()
+
+
+def test_regional_boxplot_labels_groups_and_carries_the_caveat():
+    fig = draw_regional_boxplot(SITES, SOURCE)
+    try:
+        labels = [t.get_text() for t in fig.axes[0].get_yticklabels()]
+        assert labels == [
+            "England (n = 4)",
+            "Scotland (n = 1)",
+            "Wales (n = 5)",
+            f"{UNKNOWN_REGION} (n = 4)",
+        ]
+        assert fig.get_suptitle() == "Species richness by region"
+        caption = regional_caption(fig)
+        for phrase in CAVEATS:
+            assert phrase in caption
+        assert (
+            "within each group" in caption and "not assigned to any region" in caption
+        )
+        assert "Scotland: only 1 value(s)" in caption
+    finally:
+        plt.close(fig)
+
+
+def test_regional_boxplot_flags_the_value_beyond_the_whisker_in_its_group():
+    fig = draw_regional_boxplot(SITES, SOURCE)
+    try:
+        fliers = [ln for ln in fig.axes[0].lines if ln.get_xdata().tolist() == [90.0]]
+        assert fliers, "Wales 90 should be a circle within Wales"
+    finally:
+        plt.close(fig)
+
+
+def test_regional_boxplot_keeps_a_user_note_and_saves(tmp_path):
+    from src.visualization import BoxplotConfig
+
+    config = BoxplotConfig(title="T", note="Extra context.")
+    fig = draw_regional_boxplot(SITES, SOURCE, config)
+    try:
+        assert "Extra context." in regional_caption(fig)
+    finally:
+        plt.close(fig)
+    path = plot_regional_boxplot(SITES, SOURCE, tmp_path / "box.png")
+    assert path.stat().st_size > 0 and plt.get_fignums() == []
+
+
+def test_regional_boxplot_with_no_sites_is_an_error():
+    with pytest.raises(ValueError, match="no regions to plot"):
+        draw_regional_boxplot(SITES.iloc[0:0], SOURCE)
+    assert plt.get_fignums() == []
+
+
+def test_cli_regional_writes_both_figures(tmp_path, monkeypatch, capsys):
+    import src.visualization as module
+
+    monkeypatch.setattr(module, "DEFAULT_OUTPUT", tmp_path / "figures")
+    table = tmp_path / "sites.csv"
+    SITES.to_csv(table, index=False)
+    main(["--input", str(table), "--plot", "regional", "--source", "T"])
+    names = sorted(p.name for p in (tmp_path / "figures").iterdir())
+    assert names == [
+        "species_richness_regional_bar.png",
+        "species_richness_regional_box.png",
+    ]
+    assert capsys.readouterr().out.count("Wrote") == 2
+    assert plt.get_fignums() == []
+
+
+def test_cli_regional_errors(tmp_path):
+    table = tmp_path / "sites.csv"
+    SITES.to_csv(table, index=False)
+    with pytest.raises(SystemExit, match="cannot be used with --plot regional"):
+        main(["--input", str(table), "--plot", "regional", "--output", "x.png"])
+    no_region = write_table(tmp_path / "no_region.csv")
+    with pytest.raises(SystemExit, match="no column 'region'"):
+        main(["--input", str(no_region), "--plot", "regional"])
     assert plt.get_fignums() == []

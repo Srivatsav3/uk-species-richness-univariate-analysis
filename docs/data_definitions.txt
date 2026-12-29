@@ -328,6 +328,51 @@ The numbers alone cannot separate these, which is why nothing is removed
 automatically. Any exclusion must be reported alongside results with and without
 the flagged sites.
 
+REGIONAL SUMMARY
+Built by src/analysis.py (python -m src.analysis) from the site table and written to
+outputs/reports/analysis/regional_species_richness.csv, one row per region.
+- n_sites, mean, median, minimum, maximum: of the sites' observed richness in the
+  region. std_dev is the sample SD (n - 1), cv_percent is SD / mean x 100, and
+  standard_error is SD / sqrt(n).
+- ci_low, ci_high: a Student t interval for the mean at confidence_level (the
+  [confidence] level in config/default.toml, 0.95). It assumes the site values are
+  roughly normal and independent; with fewer than 30 sites in a region the notes
+  column says so, and with fewer than 10 the interval should not be relied on.
+- bootstrap_ci_low, bootstrap_ci_high: a seeded percentile bootstrap interval for
+  the mean that resamples whole sites (resamples and seed from the config). It makes
+  no normality assumption, so compare it with the t interval when a region's values
+  are skewed or few. It cannot repair a sample that is biased or very small.
+- n_sites_effort_complete, median_total_effort_minutes: how many sites in the region
+  have fully known effort and their median total minutes. Context for comparing
+  regions, not an adjustment; effort that is unavailable stays blank.
+- A one-site region has a mean, median, minimum and maximum but no SD, CV or
+  intervals (blank). A constant region has SD 0 and a zero-width interval, which
+  reflects no observed variation, not certainty. A mean of 0 has no CV.
+- Missing region. Sites whose region is blank, missing or conflicting form their own
+  group, labelled "(region not available)" with region_known False, listed last.
+  They are never assigned to a region, guessed from the habitat or location, or
+  dropped, so the group counts always add up to the number of sites.
+
+Sampling bias and what regional differences do not show. The sites are not a random
+sample of the UK and the regions were not sampled in the same way. Sites may have
+been chosen where recorders go (accessible, species-rich, well-known places), the
+effort per site and the mix of habitats can differ between regions, and neighbouring
+sites are not independent. Observed richness grows with effort, so a region with more
+survey time will look richer even if the true richness is equal. Therefore:
+- A difference between regional means, or between their intervals, describes the
+  sites that were surveyed. It is not an estimate for the region as a whole, because
+  the sites do not represent it. Overlapping intervals do not prove "no difference",
+  and separated ones do not prove a real one: the intervals only reflect the
+  variation between sampled sites, not the bias in choosing them.
+- No cause is shown. A regional gap could come from habitat mix, effort, site
+  selection, year, recorder skill or the data source, as well as from anything about
+  the region itself. Do not say that a region "causes", "leads to" or "explains"
+  richness. Say "the surveyed sites in A had a higher mean richness than those in B".
+- Small regions (few sites) have wide, unstable intervals; compare n_sites and the
+  effort columns before reading anything into the means.
+- With synthetic data, regional differences come only from how the generator was
+  built. They say nothing about the real UK.
+
 FIGURES
 Built by src/visualization.py (python -m src.visualization --source "<label>").
 PNG files are written to outputs/figures/ (ignored by Git) with the non-interactive
@@ -411,4 +456,19 @@ smoothing). Each states n and the source, and each is saved as a PNG and closed.
   the ECDF is one step from 0% to 100%, and the Q-Q plot shows the points with no
   reference line. Under 10 values (under 8 for the Q-Q plot) the figure carries a
   warning that the shape is not reliable.
+
+Regional plots (python -m src.visualization --plot regional). Two PNGs are written:
+species_richness_regional_bar.png and species_richness_regional_box.png.
+- Bar plot: one horizontal bar per region for the mean richness, starting at zero, with
+  a line for the t confidence interval of the mean (taken from the regional table)
+  and a dot for every site, so the spread is visible and not only the mean. Each
+  label shows the number of sites. A one-site region has no interval and a region
+  with fewer than 10 sites is marked as unreliable on the figure.
+- Box plot: one box per region with the number of sites in each label, drawn with
+  the box plot rules above (quartiles, IQR whiskers, circles worked out within each
+  region).
+- Both figures carry the sampling-bias caption: regions were not sampled in the same
+  way, the differences describe the surveyed sites, and they do not show causes.
+  Sites with no region appear as "(region not available)" and are not assigned to a
+  region.
 

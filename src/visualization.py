@@ -22,7 +22,7 @@ Run with: python -m src.visualization
 import argparse
 import math
 import textwrap
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import matplotlib
@@ -37,8 +37,13 @@ from matplotlib.ticker import MaxNLocator, PercentFormatter  # noqa: E402
 from scipy.stats import gaussian_kde, norm  # noqa: E402
 
 from src.analysis import DEFAULT_OUTPUT as ANALYSIS_DIR  # noqa: E402
-from src.analysis import RICHNESS_FILE  # noqa: E402
-from src.config import ROOT  # noqa: E402
+from src.analysis import (
+    RICHNESS_FILE,
+    UNKNOWN_REGION,
+    region_labels,
+    regional_summary,
+)  # noqa: E402
+from src.config import ROOT, load_config  # noqa: E402
 from src.outlier_detection import IQR_MULTIPLIER  # noqa: E402
 from src.statistics import (  # noqa: E402
     DEFAULT_COLUMN,
@@ -276,6 +281,7 @@ class BoxplotConfig:
     unit: str = "sites"
     figsize: tuple[float, float] | None = None  # None: sized to the number of boxes
     dpi: int = 150
+    note: str | None = None  # extra caption text, e.g. a caveat about the groups
 
     def __post_init__(self):
         if not (math.isfinite(self.whisker_multiplier) and self.whisker_multiplier > 0):
@@ -406,7 +412,7 @@ def draw_boxplot(values, source: str, config: BoxplotConfig | None = None) -> Fi
         for position, st in enumerate(stats_by_group.values(), start=1):
             ax.annotate(
                 f"median {st.median:g}",
-                (st.median, position + 0.3),
+                (st.median, position - 0.3),  # the y axis is inverted: above the box
                 ha="center",
                 va="bottom",
                 fontsize=9,
@@ -416,7 +422,7 @@ def draw_boxplot(values, source: str, config: BoxplotConfig | None = None) -> Fi
                 for x, text in ((st.q1, f"Q1 {st.q1:g}"), (st.q3, f"Q3 {st.q3:g}")):
                     ax.annotate(
                         text,
-                        (x, position - 0.3),
+                        (x, position + 0.3),
                         ha="center",
                         va="top",
                         fontsize=9,
@@ -457,6 +463,8 @@ def draw_boxplot(values, source: str, config: BoxplotConfig | None = None) -> Fi
             )
         for label, st in stats_by_group.items():
             lines.extend(f"{label}: {note}" for note in st.notes)
+        if config.note:
+            lines.extend(textwrap.wrap(config.note, CAPTION_WIDTH))
         fig.text(0.01, 0.01, "\n".join(lines), fontsize=8, color="#444", va="bottom")
         fig.tight_layout(rect=(0, 0.04 + 0.025 * len(lines), 1, 0.95))
     except Exception:
@@ -869,6 +877,198 @@ def plot_qq(
     return _save_png(draw_qq(values, source, config), path, config.dpi)
 
 
+# --- regional comparisons ------------------------------------------------------------
+
+REGION_CAVEAT = (
+    "Regions were not sampled in the same way (site choice, effort, habitat mix), so "
+    "these differences describe the sites that were surveyed. They are not estimates "
+    "for the regions as a whole and they do not show what causes them."
+)
+UNKNOWN_REGION_NOTE = (
+    f"Sites with no region are shown as {UNKNOWN_REGION!r} and are not assigned to "
+    "any region."
+)
+REGIONAL_COLUMNS = (
+    "region",
+    "n_sites",
+    "mean",
+    "ci_low",
+    "ci_high",
+    "confidence_level",
+)
+
+
+@dataclass(frozen=True)
+class RegionalBarConfig(ShapePlotConfig):
+    """A horizontal bar per region: mean richness with an interval for the mean."""
+
+    figsize: tuple[float, float] | None = None  # None: sized to the number of bars
+
+
+def regional_groups(sites: pd.DataFrame, column: str = DEFAULT_COLUMN) -> dict:
+    """Richness values by region for a site table; missing regions go last."""
+    labels = region_labels(sites)
+    names = sorted(set(labels) - {UNKNOWN_REGION})
+    if (labels == UNKNOWN_REGION).any():
+        names.append(UNKNOWN_REGION)
+    return {name: sites.loc[labels == name, column] for name in names}
+
+
+def _regional_note(names) -> str:
+    return REGION_CAVEAT + (
+        " " + UNKNOWN_REGION_NOTE if UNKNOWN_REGION in names else ""
+    )
+
+
+def draw_regional_bar(
+    summary: pd.DataFrame,
+    source: str,
+    config: RegionalBarConfig | None = None,
+    sites: pd.DataFrame | None = None,
+) -> Figure:
+    """Mean richness per region (bars) with the interval for the mean (lines).
+
+    `summary` is analysis.regional_summary(). Each label carries the number of
+    sites. If `sites` (the site table) is given, every site is drawn as a dot so
+    the spread is visible, not only the mean. A one-site region has no interval,
+    and a small region's interval is unreliable; both are noted. Caller closes it.
+    """
+    config = config or RegionalBarConfig()
+    source = _require_source(source)
+    missing = [c for c in REGIONAL_COLUMNS if c not in summary.columns]
+    if missing:
+        raise ValueError(f"regional summary is missing columns: {', '.join(missing)}")
+    if summary.empty:
+        raise ValueError("no regions to plot")
+    rows = summary.reset_index(drop=True)
+    count = len(rows)
+    figsize = config.figsize or (8.0, min(2.8 + 0.7 * count, 9.0))
+    fig, ax = plt.subplots(figsize=figsize, dpi=config.dpi)
+    try:
+        y = np.arange(count)
+        means = rows["mean"].astype(float)
+        ax.barh(y, means, height=0.55, color=BAR_COLOUR, edgecolor="#333", zorder=2)
+        for i, row in rows.iterrows():
+            if pd.notna(row["ci_low"]) and pd.notna(row["ci_high"]):
+                ax.plot(
+                    [row["ci_low"], row["ci_high"]],
+                    [i, i],
+                    color="#222",
+                    lw=2.2,
+                    solid_capstyle="butt",
+                    zorder=4,
+                )
+                for end in (row["ci_low"], row["ci_high"]):
+                    ax.plot(
+                        [end, end], [i - 0.12, i + 0.12], color="#222", lw=2, zorder=4
+                    )
+            ax.annotate(
+                f"mean {row['mean']:.1f}",
+                (0, i),
+                xytext=(6, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=9,
+                fontweight="bold",
+                color="#222",
+                zorder=5,
+            )
+        if sites is not None:
+            labels = region_labels(sites)
+            rng = np.random.default_rng(0)  # fixed: the same dots on every run
+            for i, name in enumerate(rows["region"]):
+                points = pd.to_numeric(
+                    sites.loc[labels == name, DEFAULT_COLUMN], errors="coerce"
+                ).dropna()
+                ax.scatter(
+                    points,
+                    i + rng.uniform(-0.2, 0.2, len(points)),
+                    s=10,
+                    color=MEDIAN_COLOUR,
+                    alpha=0.55,
+                    zorder=3,
+                    linewidths=0,
+                )
+        ax.set_yticks(
+            y, [f"{r.region} (n = {int(r.n_sites):,})" for r in rows.itertuples()]
+        )
+        ax.invert_yaxis()
+        ax.set_xlim(left=0)  # bars start at zero so their lengths can be compared
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=MAX_TICKS, integer=True))
+        ax.tick_params(axis="y", length=0)
+        ax.spines["left"].set_visible(False)
+        level = float(rows["confidence_level"].iloc[0])
+        total = int(rows["n_sites"].sum())
+        lines = [
+            f"n = {total:,} {config.unit} in {count} group(s). "
+            "Bar: mean species richness. "
+            f"Line: {level:.0%} t confidence interval for the mean"
+            + (". Dots: individual sites." if sites is not None else "."),
+            _regional_note(set(rows["region"])),
+        ]
+        for row in rows.itertuples():
+            if row.n_sites == 1:
+                lines.append(f"{row.region}: one site, so no interval can be shown.")
+            elif row.n_sites < FEW_VALUES:
+                lines.append(
+                    f"{row.region}: only {int(row.n_sites)} sites, so the interval is "
+                    "unreliable."
+                )
+        _finish(
+            fig,
+            ax,
+            source,
+            config,
+            "Mean species richness by region",
+            "",
+            lines,
+        )
+        ax.grid(axis="y", visible=False)
+    except Exception:
+        plt.close(fig)
+        raise
+    return fig
+
+
+def plot_regional_bar(
+    summary: pd.DataFrame,
+    source: str,
+    path: Path | str,
+    config: RegionalBarConfig | None = None,
+    sites: pd.DataFrame | None = None,
+) -> Path:
+    """Draw the regional bar plot and save it as a PNG; the figure is closed."""
+    path = _check_png(path)
+    config = config or RegionalBarConfig()
+    return _save_png(
+        draw_regional_bar(summary, source, config, sites), path, config.dpi
+    )
+
+
+def draw_regional_boxplot(
+    sites: pd.DataFrame, source: str, config: BoxplotConfig | None = None
+) -> Figure:
+    """One box per region (n in each label), with the sampling caveat in the caption."""
+    config = config or BoxplotConfig(title="Species richness by region")
+    groups = regional_groups(sites)
+    if not groups:
+        raise ValueError("no regions to plot")
+    note = " ".join(filter(None, (config.note, _regional_note(groups))))
+    return draw_boxplot(groups, source, replace(config, note=note))
+
+
+def plot_regional_boxplot(
+    sites: pd.DataFrame,
+    source: str,
+    path: Path | str,
+    config: BoxplotConfig | None = None,
+) -> Path:
+    """Draw the regional box plot and save it as a PNG; the figure is closed."""
+    path = _check_png(path)
+    config = config or BoxplotConfig(title="Species richness by region")
+    return _save_png(draw_regional_boxplot(sites, source, config), path, config.dpi)
+
+
 PLOTS = ("histogram", "boxplot", "kde", "ecdf", "qq")
 
 
@@ -878,9 +1078,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--column", default=DEFAULT_COLUMN)
     parser.add_argument(
         "--plot",
-        choices=(*PLOTS, "both", "all"),
+        choices=(*PLOTS, "regional", "both", "all"),
         default="histogram",
-        help="both = histogram and box plot; all = every plot",
+        help="both = histogram and box plot; all = those and KDE, ECDF, Q-Q; "
+        "regional = bar and box plot by region",
     )
     parser.add_argument(
         "--source", help="label shown on the figure (default: the input file name)"
@@ -905,9 +1106,11 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if not args.input.is_file():
         raise SystemExit(f"not found: {args.input}\nRun: python -m src.analysis")
-    if args.plot in ("both", "all") and args.output:
+    if args.plot in ("both", "all", "regional") and args.output:
         raise SystemExit(f"error: --output cannot be used with --plot {args.plot}")
-    chosen = {"both": PLOTS[:2], "all": PLOTS}.get(args.plot, (args.plot,))
+    chosen = {"both": PLOTS[:2], "all": PLOTS, "regional": ("regional",)}.get(
+        args.plot, (args.plot,)
+    )
     source = args.source or args.input.name
     saved = []
     try:
@@ -939,6 +1142,22 @@ def main(argv: list[str] | None = None) -> None:
         if "ecdf" in chosen:
             output = args.output or DEFAULT_OUTPUT / f"{args.column}_ecdf.png"
             saved.append(plot_ecdf(values, source, output))
+        if "regional" in chosen:
+            sites = pd.read_csv(args.input, dtype=str, keep_default_na=False)
+            if "region" not in sites.columns:
+                raise ValueError(f"{args.input.name} has no column 'region'")
+            run = load_config()
+            summary = regional_summary(
+                sites,
+                run.confidence.level,
+                run.confidence.bootstrap_resamples,
+                run.random.seed,
+                args.column,
+            )
+            bar = DEFAULT_OUTPUT / f"{args.column}_regional_bar.png"
+            box = DEFAULT_OUTPUT / f"{args.column}_regional_box.png"
+            saved.append(plot_regional_bar(summary, source, bar, sites=sites))
+            saved.append(plot_regional_boxplot(sites, source, box))
         if "qq" in chosen:
             output = args.output or DEFAULT_OUTPUT / f"{args.column}_qq.png"
             saved.append(plot_qq(values, source, output))

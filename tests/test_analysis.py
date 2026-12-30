@@ -9,15 +9,26 @@ import pytest
 from scipy import stats
 
 from src.analysis import (
+    COMPARABLE_EFFORT_RATIO,
+    EXCLUSION_REASONS,
+    HABITAT_COLUMNS,
+    HABITAT_FILE,
+    RATE_COLUMNS,
+    RATE_FILE,
     REGION_COLUMNS,
     REGIONAL_FILE,
     RICHNESS_FILE,
     SITE_COLUMNS,
     SUMMARY_FILE,
+    UNKNOWN_HABITAT,
     UNKNOWN_REGION,
+    eligibility_report,
     export_analysis,
+    habitat_labels,
+    habitat_summary,
     main,
     missing_sites,
+    rate_eligibility,
     region_labels,
     regional_summary,
     site_richness,
@@ -562,3 +573,306 @@ def test_regional_works_without_the_effort_columns():
     )
     assert (summary["n_sites_effort_complete"] == 0).all()
     assert summary["median_total_effort_minutes"].isna().all()
+
+
+# --- habitat summary and richness per survey hour -----------------------------------
+
+
+def rate_sites(rows):
+    """rows: (habitat, richness, effort_status, total_effort_minutes) tuples."""
+    return pd.DataFrame(
+        {
+            "sampling_site": [f"S{i}" for i in range(len(rows))],
+            "region": "England",
+            "habitat_type": [r[0] for r in rows],
+            "species_richness": [r[1] for r in rows],
+            "n_surveys": 2,
+            "effort_status": [r[2] for r in rows],
+            "total_effort_minutes": [r[3] for r in rows],
+        }
+    )
+
+
+def reasons(rates):
+    return dict(zip(rates["sampling_site"], rates["exclusion_reason"], strict=True))
+
+
+def test_rate_is_species_per_survey_hour_for_eligible_sites():
+    rates = rate_eligibility(rate_sites([("a", 30, "complete", 120)]))
+    row = rates.iloc[0]
+    assert list(rates.columns) == list(RATE_COLUMNS)
+    assert row.survey_hours == 2.0 and row.richness_per_hour == 15.0
+    assert bool(row.eligible) and row.exclusion_reason == ""
+
+
+def test_effort_counted_once_per_survey_gives_the_hours_behind_the_rate():
+    # One 60-minute survey with 3 rows plus one 30-minute survey: 90 minutes, not 210.
+    frame = make(
+        [
+            ("o1", "sp1", "A", "S1", "60"),
+            ("o2", "sp2", "A", "S1", "60"),
+            ("o3", "sp3", "A", "S1", "60"),
+            ("o4", "sp4", "A", "S2", "30"),
+        ]
+    )
+    rates = rate_eligibility(site_richness(frame))
+    row = rates.iloc[0]
+    assert row.total_effort_minutes == 90 and row.survey_hours == 1.5
+    assert row.species_richness == 4
+    assert row.richness_per_hour == pytest.approx(4 / 1.5, abs=1e-4)
+
+
+def test_sites_without_complete_positive_effort_are_excluded_with_a_reason():
+    table = rate_sites(
+        [
+            ("a", 10, "complete", 100),
+            ("a", 11, "complete", 100),
+            ("a", 12, "unavailable", pd.NA),
+            ("a", 13, "incomplete", pd.NA),
+            ("a", 14, "complete", 0),
+            ("a", 15, "complete", pd.NA),
+        ]
+    )
+    rates = rate_eligibility(table)
+    assert reasons(rates) == {
+        "S0": "",
+        "S1": "",
+        "S2": "effort unavailable",
+        "S3": "effort incomplete",
+        "S4": "effort not positive",
+        "S5": "effort not positive",
+    }
+    assert list(rates["eligible"]) == [True, True, False, False, False, False]
+    excluded = rates[~rates["eligible"]]
+    assert excluded["richness_per_hour"].isna().all()  # blank, never a guess
+    assert set(excluded["exclusion_reason"]) <= set(EXCLUSION_REASONS)
+
+
+def test_incomplete_effort_is_not_scaled_up_or_used_as_a_partial_rate():
+    table = rate_sites([("a", 20, "incomplete", 60), ("a", 20, "complete", 60)])
+    rates = rate_eligibility(table)
+    assert pd.isna(rates.loc[0, "richness_per_hour"])
+    assert rates.loc[1, "richness_per_hour"] == 20.0
+
+
+def test_comparable_effort_window_is_median_over_and_under_the_ratio_inclusive():
+    efforts = [100, 100, 100, 50, 200, 49, 201]
+    rates = rate_eligibility(rate_sites([("a", 10, "complete", m) for m in efforts]))
+    assert list(rates["eligible"]) == [True] * 5 + [False, False]
+    assert set(rates["exclusion_reason"][5:]) == {"effort not comparable"}
+
+
+def test_comparable_ratio_is_configurable_and_validated():
+    table = rate_sites([("a", 10, "complete", m) for m in (100, 100, 100, 150)])
+    assert rate_eligibility(table, 2.0)["eligible"].all()
+    strict = rate_eligibility(table, 1.0)
+    assert list(strict["eligible"]) == [True, True, True, False]
+    assert COMPARABLE_EFFORT_RATIO == 2.0
+    for bad in (0.5, 0, -1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="max_effort_ratio"):
+            rate_eligibility(table, bad)
+
+
+def test_median_for_comparability_ignores_sites_without_usable_effort():
+    table = rate_sites(
+        [("a", 5, "complete", 100)] * 3
+        + [("a", 5, "unavailable", pd.NA)] * 5
+        + [("a", 5, "complete", 900)]
+    )
+    rates = rate_eligibility(table)
+    assert list(rates["eligible"]) == [True] * 3 + [False] * 5 + [False]
+    assert rates["exclusion_reason"].iloc[-1] == "effort not comparable"
+
+
+def test_no_site_eligible_gives_blank_rates_and_a_report():
+    rates = rate_eligibility(rate_sites([("a", 5, "unavailable", pd.NA)] * 3))
+    assert not rates["eligible"].any() and rates["richness_per_hour"].isna().all()
+    report = eligibility_report(rates, 2.0)
+    assert report["eligible_sites"] == 0 and report["excluded_sites"] == 3
+    assert report["eligible_effort_minutes_min"] is None
+
+
+def test_eligibility_report_counts_reasons_and_effort_range():
+    table = rate_sites(
+        [("a", 9, "complete", 100)] * 3
+        + [("a", 9, "complete", 400), ("a", 9, "incomplete", 10)]
+        + [("a", 9, "unavailable", pd.NA), ("a", 9, "complete", 120)]
+    )
+    report = eligibility_report(rate_eligibility(table), 2.0)
+    assert report["sites"] == 7 and report["eligible_sites"] == 4
+    assert report["excluded_sites"] == 3
+    assert report["excluded_by_reason"] == {
+        "effort unavailable": 1,
+        "effort incomplete": 1,
+        "effort not positive": 0,
+        "effort not comparable": 1,
+    }
+    assert report["eligible_effort_minutes_min"] == 100.0
+    assert report["eligible_effort_minutes_max"] == 120.0
+    assert sum(report["excluded_by_reason"].values()) == report["excluded_sites"]
+
+
+def test_rate_without_effort_columns_excludes_every_site():
+    table = rate_sites([("a", 5, "complete", 60)]).drop(
+        columns=["effort_status", "total_effort_minutes"]
+    )
+    rates = rate_eligibility(table)
+    assert set(rates["exclusion_reason"]) == {"effort unavailable"}
+
+
+def test_generated_baseline_rate_uses_independent_survey_hours(baseline):
+    rates = rate_eligibility(site_richness(baseline)).set_index("sampling_site")
+    assert rates["eligible"].all()
+    for site, group in baseline.groupby("sampling_site"):
+        minutes = group.drop_duplicates("survey_id")["survey_effort_minutes"]
+        hours = minutes.astype(int).sum() / 60
+        expected = group["species_id"].nunique() / hours
+        assert rates.loc[site, "richness_per_hour"] == pytest.approx(expected, abs=1e-3)
+
+
+def test_habitat_known_statistics_for_raw_and_rate():
+    table = rate_sites(
+        [("wood", v, "complete", 60) for v in (2, 4, 6, 8)]  # rate = richness
+        + [("wood", 99, "unavailable", pd.NA)]
+        + [("fen", 5, "complete", 120)]
+    )
+    summary = habitat_summary(table)
+    assert list(summary.columns) == list(HABITAT_COLUMNS)
+    wood = summary.set_index("habitat_type").loc["wood"]
+    assert wood.n_sites == 5 and wood.n_eligible == 4 and wood.n_excluded == 1
+    # raw statistics use every site, the rate only the eligible ones
+    assert wood["mean"] == pytest.approx((2 + 4 + 6 + 8 + 99) / 5)
+    assert wood["median"] == 6.0 and wood.maximum == 99.0
+    assert wood.rate_mean == 5.0 and wood.rate_median == 5.0
+    sd = np.sqrt(20 / 3)
+    assert wood.rate_std_dev == pytest.approx(sd, abs=1e-4)
+    assert wood.rate_cv_percent == pytest.approx(sd / 5 * 100, abs=1e-3)
+    fen = summary.set_index("habitat_type").loc["fen"]
+    assert fen.rate_mean == 2.5 and pd.isna(fen.rate_std_dev)
+    assert pd.isna(fen.std_dev) and pd.isna(fen.cv_percent)
+
+
+def test_habitat_raw_sd_and_cv_match_the_definitions():
+    table = rate_sites([("a", v, "complete", 60) for v in (2, 4, 6, 8)])
+    row = habitat_summary(table).iloc[0]
+    assert row.std_dev == pytest.approx(np.sqrt(20 / 3), abs=1e-4)
+    assert row.cv_percent == pytest.approx(np.sqrt(20 / 3) / 5 * 100, abs=1e-3)
+    assert (row.minimum, row.maximum) == (2.0, 8.0)
+
+
+def test_habitat_missing_habitat_is_its_own_group_and_counts_add_up():
+    table = rate_sites(
+        [
+            ("wood", 5, "complete", 60),
+            ("", 6, "complete", 60),
+            (None, 7, "unavailable", pd.NA),
+        ]
+        + [("  ", 8, "complete", 60), ("fen", 9, "complete", 60)]
+    )
+    summary = habitat_summary(table)
+    assert list(summary["habitat_type"]) == ["fen", "wood", UNKNOWN_HABITAT]
+    assert list(summary["habitat_known"]) == [True, True, False]
+    unknown = summary.set_index("habitat_type").loc[UNKNOWN_HABITAT]
+    assert unknown.n_sites == 3 and unknown.n_eligible == 2 and unknown.n_excluded == 1
+    assert "not assigned to any habitat" in unknown.notes
+    assert summary["n_sites"].sum() == len(table)
+    assert summary["n_eligible"].sum() + summary["n_excluded"].sum() == len(table)
+    labels = habitat_labels(pd.DataFrame({"habitat_type": [" ", None, "fen "]}))
+    assert list(labels) == [UNKNOWN_HABITAT, UNKNOWN_HABITAT, "fen"]
+
+
+def test_habitat_with_no_eligible_site_has_blank_rate_statistics():
+    summary = habitat_summary(rate_sites([("a", 5, "unavailable", pd.NA)] * 2))
+    row = summary.iloc[0]
+    assert row.n_eligible == 0 and row.n_excluded == 2
+    for column in ("rate_mean", "rate_median", "rate_std_dev", "rate_cv_percent"):
+        assert pd.isna(row[column])
+    assert "rate:" in row.notes
+
+
+def test_habitat_constant_group_has_zero_sd_and_small_groups_are_noted():
+    table = rate_sites([("a", 10, "complete", 60)] * 4)
+    row = habitat_summary(table).iloc[0]
+    assert row.std_dev == 0 and row.cv_percent == 0 and row.rate_cv_percent == 0
+    assert "only 4 site(s)" in row.notes and "only 4 eligible site(s)" in row.notes
+    big = habitat_summary(rate_sites([("a", v, "complete", 60) for v in range(12)]))
+    assert "unreliable" not in big.iloc[0].notes
+
+
+def test_habitat_zero_mean_has_no_cv():
+    row = habitat_summary(rate_sites([("a", 0, "complete", 60)] * 3)).iloc[0]
+    assert pd.isna(row.cv_percent) and pd.isna(row.rate_cv_percent)
+
+
+def test_habitat_summary_works_from_csv_text(tmp_path):
+    table = rate_sites([("a", v, "complete", 60 + v) for v in (2, 4, 6, 8)])
+    path = tmp_path / "t.csv"
+    table.to_csv(path, index=False)
+    text = pd.read_csv(path, dtype=str, keep_default_na=False)
+    pd.testing.assert_frame_equal(habitat_summary(text), habitat_summary(table))
+
+
+def test_export_writes_habitat_and_rate_csvs_and_the_eligibility_summary(tmp_path):
+    frame = make(
+        [
+            ("o1", "sp1", "A", "S1", "60"),
+            ("o2", "sp2", "A", "S1", "60"),
+            ("o3", "sp3", "B", "S2", "60", "England", "fen"),
+            ("o4", "sp4", "C", "S3", "", "England", "fen"),
+            ("o5", "sp5", "D", "S4", "600", "England", "fen"),
+            ("o6", "sp6", "E", "S5", "60", "England", ""),
+        ]
+    )
+    _, summary = export_analysis(frame, tmp_path)
+    rates = pd.read_csv(tmp_path / RATE_FILE, dtype=str, keep_default_na=False)
+    assert list(rates.columns) == list(RATE_COLUMNS)
+    by_site = rates.set_index("sampling_site")
+    assert by_site.loc["A", "richness_per_hour"] == "2.0"  # 2 species in 1 hour
+    assert by_site.loc["C", "exclusion_reason"] == "effort unavailable"
+    assert by_site.loc["C", "richness_per_hour"] == ""
+    assert by_site.loc["D", "exclusion_reason"] == "effort not comparable"
+    habitats = pd.read_csv(tmp_path / HABITAT_FILE, dtype=str, keep_default_na=False)
+    assert list(habitats.columns) == list(HABITAT_COLUMNS)
+    assert list(habitats["habitat_type"]) == ["fen", "woodland", UNKNOWN_HABITAT]
+    saved = json.loads((tmp_path / SUMMARY_FILE).read_text(encoding="utf-8"))
+    assert saved == summary
+    rate = saved["rate_per_survey_hour"]
+    assert (rate["sites"], rate["eligible_sites"], rate["excluded_sites"]) == (5, 3, 2)
+    assert rate["excluded_by_reason"]["effort not comparable"] == 1
+
+
+def test_export_max_effort_ratio_changes_eligibility(tmp_path):
+    frame = make(
+        [
+            ("o1", "sp1", "A", "S1", "60"),
+            ("o2", "sp2", "B", "S2", "60"),
+            ("o3", "sp3", "C", "S3", "100"),
+        ]
+    )
+    _, strict = export_analysis(frame, tmp_path / "strict", max_effort_ratio=1.0)
+    _, loose = export_analysis(frame, tmp_path / "loose", max_effort_ratio=2.0)
+    assert strict["rate_per_survey_hour"]["eligible_sites"] == 2
+    assert loose["rate_per_survey_hour"]["eligible_sites"] == 3
+
+
+def test_cli_writes_habitat_and_rate_tables_and_rejects_a_bad_ratio(tmp_path, capsys):
+    source = tmp_path / "cleaned.csv"
+    KNOWN.to_csv(source, index=False)
+    out = tmp_path / "out"
+    main(["--input", str(source), "--output-dir", str(out), "--max-effort-ratio", "3"])
+    assert (out / HABITAT_FILE).is_file() and (out / RATE_FILE).is_file()
+    printed = capsys.readouterr().out
+    assert HABITAT_FILE in printed and RATE_FILE in printed
+    saved = json.loads((out / SUMMARY_FILE).read_text(encoding="utf-8"))
+    assert saved["rate_per_survey_hour"]["max_effort_ratio"] == 3.0
+    with pytest.raises(SystemExit, match="max_effort_ratio"):
+        main(
+            [
+                "--input",
+                str(source),
+                "--output-dir",
+                str(out),
+                "--max-effort-ratio",
+                "0.5",
+            ]
+        )

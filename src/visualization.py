@@ -36,13 +36,17 @@ from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.ticker import MaxNLocator, PercentFormatter  # noqa: E402
 from scipy.stats import gaussian_kde, norm  # noqa: E402
 
-from src.analysis import DEFAULT_OUTPUT as ANALYSIS_DIR  # noqa: E402
 from src.analysis import (
+    COMPARABLE_EFFORT_RATIO,
     RICHNESS_FILE,
+    UNKNOWN_HABITAT,
     UNKNOWN_REGION,
+    habitat_labels,
+    rate_eligibility,
     region_labels,
     regional_summary,
 )  # noqa: E402
+from src.analysis import DEFAULT_OUTPUT as ANALYSIS_DIR  # noqa: E402
 from src.config import ROOT, load_config  # noqa: E402
 from src.outlier_detection import IQR_MULTIPLIER  # noqa: E402
 from src.statistics import (  # noqa: E402
@@ -360,6 +364,39 @@ def _groups(values) -> dict[str, object]:
     return {"All sites": values}
 
 
+def _draw_boxes(ax, items: list[dict], positions=None) -> None:
+    """Draw horizontal boxes from bxp item dicts in the project's box plot style."""
+    ax.bxp(
+        items,
+        positions=positions,
+        orientation="horizontal",
+        widths=0.5,
+        patch_artist=True,
+        boxprops={"facecolor": BAR_COLOUR, "edgecolor": "#333", "linewidth": 1.2},
+        medianprops={"color": MEDIAN_COLOUR, "linewidth": 2.5},
+        whiskerprops={"color": "#333", "linewidth": 1.2},
+        capprops={"color": "#333", "linewidth": 1.2},
+        flierprops={
+            "marker": "o",
+            "markerfacecolor": "none",
+            "markeredgecolor": MEAN_COLOUR,
+            "markersize": 7,
+        },
+    )
+
+
+def _box_item(label: str, st: BoxStats) -> dict:
+    return {
+        "label": label,
+        "q1": st.q1,
+        "med": st.median,
+        "q3": st.q3,
+        "whislo": st.whisker_low,
+        "whishi": st.whisker_high,
+        "fliers": list(st.beyond),
+    }
+
+
 def draw_boxplot(values, source: str, config: BoxplotConfig | None = None) -> Figure:
     """Horizontal box plot, one box per group. The caller must close the figure.
 
@@ -393,22 +430,7 @@ def draw_boxplot(values, source: str, config: BoxplotConfig | None = None) -> Fi
             }
             for label, st in stats_by_group.items()
         ]
-        ax.bxp(
-            bxp,
-            orientation="horizontal",
-            widths=0.5,
-            patch_artist=True,
-            boxprops={"facecolor": BAR_COLOUR, "edgecolor": "#333", "linewidth": 1.2},
-            medianprops={"color": MEDIAN_COLOUR, "linewidth": 2.5},
-            whiskerprops={"color": "#333", "linewidth": 1.2},
-            capprops={"color": "#333", "linewidth": 1.2},
-            flierprops={
-                "marker": "o",
-                "markerfacecolor": "none",
-                "markeredgecolor": MEAN_COLOUR,
-                "markersize": 7,
-            },
-        )
+        _draw_boxes(ax, bxp)
         for position, st in enumerate(stats_by_group.values(), start=1):
             ax.annotate(
                 f"median {st.median:g}",
@@ -1069,6 +1091,158 @@ def plot_regional_boxplot(
     return _save_png(draw_regional_boxplot(sites, source, config), path, config.dpi)
 
 
+# --- raw richness versus richness per survey hour ------------------------------------
+
+RATE_NOTE = (
+    "Rate = species per survey hour, each survey's effort counted once. It is not "
+    "rarefaction and not a full correction for effort or sampling bias: richness "
+    "does not grow in proportion to effort, so the rate favours low-effort sites, "
+    "and it cannot remove differences in habitat, recorder or site choice."
+)
+RATE_COLUMNS_NEEDED = (
+    "habitat_type",
+    "species_richness",
+    "eligible",
+    "total_effort_minutes",
+    "richness_per_hour",
+)
+
+
+def draw_rate_comparison(
+    rates: pd.DataFrame, source: str, config: ShapePlotConfig | None = None
+) -> Figure:
+    """Raw richness (all sites) beside richness per survey hour (eligible sites).
+
+    `rates` is analysis.rate_eligibility(). One box per habitat in each panel, so
+    the two panels show the same habitats on different scales: species per site
+    on the left, species per survey hour on the right. Each label shows the number
+    of sites and how many have a rate. Sites that are not eligible (effort
+    unavailable, incomplete, not positive or not comparable) appear on the left
+    only. A habitat with no eligible site is labelled as such. Caller closes it.
+    """
+    config = config or ShapePlotConfig(figsize=(11.0, 5.5))
+    source = _require_source(source)
+    missing = [c for c in RATE_COLUMNS_NEEDED if c not in rates.columns]
+    if missing:
+        raise ValueError(f"rate table is missing columns: {', '.join(missing)}")
+    if rates.empty:
+        raise ValueError("no sites to plot")
+    labels = habitat_labels(rates).reset_index(drop=True)
+    table = rates.reset_index(drop=True)
+    eligible = table["eligible"].astype(str).str.lower().eq("true")
+    raw = pd.to_numeric(table["species_richness"], errors="coerce")
+    rate = pd.to_numeric(table["richness_per_hour"], errors="coerce")
+    names = sorted(set(labels) - {UNKNOWN_HABITAT})
+    if (labels == UNKNOWN_HABITAT).any():
+        names.append(UNKNOWN_HABITAT)
+
+    raw_items, rate_items, raw_pos, rate_pos, rate_empty, ticks = [], [], [], [], [], []
+    for position, name in enumerate(names, start=1):
+        in_habitat = labels == name
+        raw_values = raw[in_habitat].dropna()
+        rate_values = rate[in_habitat & eligible].dropna()
+        ticks.append(
+            f"{name}\n(n = {len(raw_values):,}; {len(rate_values):,} with rate)"
+        )
+        if len(raw_values):
+            raw_items.append(_box_item(name, box_stats(raw_values)))
+            raw_pos.append(position)
+        if len(rate_values):
+            rate_items.append(_box_item(name, box_stats(rate_values)))
+            rate_pos.append(position)
+        else:
+            rate_empty.append(position)
+
+    height = min(2.8 + 0.8 * len(names), 9.0)
+    figsize = config.figsize or (11.0, height)
+    fig, (left, right) = plt.subplots(
+        1, 2, figsize=figsize, dpi=config.dpi, sharey=True
+    )
+    try:
+        if raw_items:
+            _draw_boxes(left, raw_items, raw_pos)
+        if rate_items:
+            _draw_boxes(right, rate_items, rate_pos)
+        for position in rate_empty:
+            right.text(
+                0.5,
+                position,
+                "no eligible site",
+                transform=right.get_yaxis_transform(),
+                ha="center",
+                va="center",
+                color="#777",
+                fontsize=9,
+                style="italic",
+            )
+        left.set_yticks(range(1, len(names) + 1), ticks)
+        left.set_ylim(len(names) + 0.6, 0.4)  # first habitat at the top
+        left.set_title("Raw richness (all sites)", fontsize=11, loc="left")
+        right.set_title(
+            "Richness per survey hour (eligible sites)", fontsize=11, loc="left"
+        )
+        left.set_xlabel(config.xlabel, fontsize=11)
+        right.set_xlabel("Species per survey hour", fontsize=11)
+        left.xaxis.set_major_locator(MaxNLocator(nbins=8, integer=True))
+        for ax in (left, right):
+            ax.tick_params(labelsize=10)
+            ax.grid(axis="x", color="#ddd", lw=0.8)
+            ax.set_axisbelow(True)
+            for side in ("top", "right", "left"):
+                ax.spines[side].set_visible(False)
+            ax.tick_params(axis="y", length=0)
+        fig.suptitle(
+            config.title or "Raw richness and richness per survey hour by habitat",
+            fontsize=14,
+            fontweight="bold",
+            x=0.01,
+            ha="left",
+        )
+        effort = pd.to_numeric(table["total_effort_minutes"], errors="coerce")[eligible]
+        total, kept = len(table), int(eligible.sum())
+        lines = [
+            f"Source: {source}",
+            f"n = {total:,} {config.unit}; {kept:,} eligible for a rate, "
+            f"{total - kept:,} excluded.",
+        ]
+        if kept:
+            lines.append(
+                "Eligible: complete, positive and comparable effort "
+                f"({effort.min():g} to {effort.max():g} minutes per site). "
+                "Excluded sites have no rate and are not estimated."
+            )
+        else:
+            lines.append(
+                "No site is eligible for a rate (effort missing, incomplete or not "
+                "comparable), so no rate is shown."
+            )
+        lines.append(
+            "Boxes: Q1 to Q3 with the median; whiskers within "
+            f"{IQR_MULTIPLIER:g} x IQR; open circles lie beyond them (flagged for "
+            "review, not removed)."
+        )
+        lines.extend(textwrap.wrap(RATE_NOTE, CAPTION_WIDTH + 10))
+        wrapped = [w for line in lines for w in textwrap.wrap(line, CAPTION_WIDTH + 10)]
+        fig.text(0.01, 0.01, "\n".join(wrapped), fontsize=8, color="#444", va="bottom")
+        fig.tight_layout(rect=(0, 0.04 + 0.027 * len(wrapped), 1, 0.93))
+    except Exception:
+        plt.close(fig)
+        raise
+    return fig
+
+
+def plot_rate_comparison(
+    rates: pd.DataFrame,
+    source: str,
+    path: Path | str,
+    config: ShapePlotConfig | None = None,
+) -> Path:
+    """Draw the raw-versus-rate figure and save it as a PNG; the figure is closed."""
+    path = _check_png(path)
+    config = config or ShapePlotConfig(figsize=(11.0, 5.5))
+    return _save_png(draw_rate_comparison(rates, source, config), path, config.dpi)
+
+
 PLOTS = ("histogram", "boxplot", "kde", "ecdf", "qq")
 
 
@@ -1078,10 +1252,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--column", default=DEFAULT_COLUMN)
     parser.add_argument(
         "--plot",
-        choices=(*PLOTS, "regional", "both", "all"),
+        choices=(*PLOTS, "regional", "rate", "both", "all"),
         default="histogram",
         help="both = histogram and box plot; all = those and KDE, ECDF, Q-Q; "
-        "regional = bar and box plot by region",
+        "regional = bar and box plot by region; "
+        "rate = raw richness beside richness per survey hour by habitat",
     )
     parser.add_argument(
         "--source", help="label shown on the figure (default: the input file name)"
@@ -1099,6 +1274,13 @@ def main(argv: list[str] | None = None) -> None:
         "--bandwidth",
         type=float,
         help="KDE kernel bandwidth in species (default: Silverman)",
+    )
+    parser.add_argument(
+        "--max-effort-ratio",
+        type=float,
+        default=COMPARABLE_EFFORT_RATIO,
+        help="rate plot: effort must be within this factor of the median "
+        "(default %(default)s)",
     )
     parser.add_argument(
         "--output", type=Path, help="PNG path (one plot only, not with both or all)"
@@ -1158,6 +1340,11 @@ def main(argv: list[str] | None = None) -> None:
             box = DEFAULT_OUTPUT / f"{args.column}_regional_box.png"
             saved.append(plot_regional_bar(summary, source, bar, sites=sites))
             saved.append(plot_regional_boxplot(sites, source, box))
+        if "rate" in chosen:
+            output = args.output or DEFAULT_OUTPUT / "species_richness_rate.png"
+            sites = pd.read_csv(args.input, dtype=str, keep_default_na=False)
+            rates = rate_eligibility(sites, args.max_effort_ratio)
+            saved.append(plot_rate_comparison(rates, source, output))
         if "qq" in chosen:
             output = args.output or DEFAULT_OUTPUT / f"{args.column}_qq.png"
             saved.append(plot_qq(values, source, output))

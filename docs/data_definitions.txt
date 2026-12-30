@@ -373,6 +373,50 @@ survey time will look richer even if the true richness is equal. Therefore:
 - With synthetic data, regional differences come only from how the generator was
   built. They say nothing about the real UK.
 
+HABITAT SUMMARY AND RICHNESS PER SURVEY HOUR
+Built by src/analysis.py (python -m src.analysis [--max-effort-ratio R]) and written
+to outputs/reports/analysis/: habitat_species_richness.csv (one row per habitat) and
+site_richness_rate.csv (one row per site: who is eligible for a rate, and why not).
+The eligible and excluded counts are also in analysis_summary.json under
+rate_per_survey_hour.
+- Habitat table. n_sites, mean, median, SD (sample, n - 1), CV (SD / mean x 100),
+  minimum and maximum of observed richness over every site in the habitat. Sites with
+  no habitat form their own group, "(habitat not available)", listed last; they are
+  never assigned a habitat, so the group counts add up to the number of sites.
+- Rate. richness_per_hour = species_richness / survey_hours, where survey_hours =
+  total_effort_minutes / 60 and total_effort_minutes counts each survey once (a survey
+  with many observation rows still contributes its minutes a single time). The
+  rate_mean, rate_median, rate_std_dev and rate_cv_percent columns describe the rate
+  over the eligible sites of the habitat only. n_eligible and n_excluded give the
+  split, and a habitat with no eligible site has blank rate columns.
+- Eligible means all of: (1) effort is complete, i.e. every survey at the site has
+  available effort; (2) the total is positive; (3) the total is comparable, i.e.
+  within a factor of 2 (--max-effort-ratio, at least 1) of the median total effort of
+  the sites that pass (1) and (2), inclusive at both ends. The factor is a project
+  choice, not a standard: richness does not rise in proportion to effort, so a rate
+  compared across very different effort levels compares unlike things.
+- Excluded sites keep a row with eligible False, a blank rate and one reason:
+  "effort unavailable" (no usable effort), "effort incomplete" (some surveys lack it;
+  a partial sum is never scaled up), "effort not positive" or "effort not comparable".
+  No effort is estimated or imputed. Real GBIF/NBN records usually carry no effort,
+  so for them no site is eligible and no rate is reported.
+
+What the rate is not. Richness per survey hour is a simple ratio. It is not
+rarefaction (which compares richness at the same number of individuals or the same
+sampling coverage, from the individual records) and not a full correction for effort
+or sampling bias.
+- Species accumulate with effort at a decreasing pace, so dividing by hours makes
+  longer surveys look poorer and short ones richer, even if the true richness is the
+  same. The comparable-effort window limits this but does not remove it.
+- It does not adjust for habitat, season, recorder skill, detection differences,
+  how sites were chosen, or sites that are not independent of their neighbours.
+- Excluded sites are not representative of the rest: sites with missing effort may
+  differ systematically, so rates describe the eligible sites, not all sites.
+- Compare habitats by rate only alongside the raw richness and the number of eligible
+  sites, and make no causal claim ("habitat X has higher richness per hour" describes
+  the surveyed eligible sites, nothing more). Use rarefaction or an effort-aware
+  model if a defensible comparison of richness is needed.
+
 FIGURES
 Built by src/visualization.py (python -m src.visualization --source "<label>").
 PNG files are written to outputs/figures/ (ignored by Git) with the non-interactive
@@ -471,4 +515,13 @@ species_richness_regional_bar.png and species_richness_regional_box.png.
   way, the differences describe the surveyed sites, and they do not show causes.
   Sites with no region appear as "(region not available)" and are not assigned to a
   region.
+
+Raw versus rate plot (python -m src.visualization --plot rate [--max-effort-ratio R]).
+Writes species_richness_rate.png: two panels with one box per habitat, raw richness
+per site (all sites) on the left and richness per survey hour (eligible sites only)
+on the right. Each label gives the habitat's number of sites and how many have a
+rate, a habitat with no eligible site is marked "no eligible site", and the caption
+gives the eligible and excluded counts, the effort range of the eligible sites and a
+reminder that the rate is not rarefaction or a full correction for bias. The boxes
+follow the box plot rules above.
 

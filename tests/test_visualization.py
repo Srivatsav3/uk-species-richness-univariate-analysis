@@ -9,7 +9,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.analysis import UNKNOWN_REGION, regional_summary
+from src.analysis import (
+    UNKNOWN_HABITAT,
+    UNKNOWN_REGION,
+    rate_eligibility,
+    regional_summary,
+)
 from src.visualization import (
     HistogramConfig,
     KdeConfig,
@@ -19,6 +24,7 @@ from src.visualization import (
     draw_histogram,
     draw_kde,
     draw_qq,
+    draw_rate_comparison,
     draw_regional_bar,
     draw_regional_boxplot,
     ecdf,
@@ -30,6 +36,7 @@ from src.visualization import (
     plot_histogram,
     plot_kde,
     plot_qq,
+    plot_rate_comparison,
     plot_regional_bar,
     plot_regional_boxplot,
     qq_stats,
@@ -1019,4 +1026,151 @@ def test_cli_regional_errors(tmp_path):
     no_region = write_table(tmp_path / "no_region.csv")
     with pytest.raises(SystemExit, match="no column 'region'"):
         main(["--input", str(no_region), "--plot", "regional"])
+    assert plt.get_fignums() == []
+
+
+# --- raw richness versus richness per survey hour -----------------------------------
+
+
+def rate_input():
+    """Wood: 5 sites (4 rates). Fen: 3 sites (no rate). 2 sites with no habitat."""
+    rows = (
+        [("wood", 60 + 2 * i, "complete", 120 + 6 * i) for i in range(4)]
+        + [("wood", 70, "unavailable", pd.NA)]
+        + [("fen", 50 + i, "incomplete", pd.NA) for i in range(3)]
+        + [("", 40, "complete", 120), (None, 44, "complete", 130)]
+    )
+    sites = pd.DataFrame(
+        {
+            "sampling_site": [f"S{i}" for i in range(len(rows))],
+            "region": "England",
+            "habitat_type": [r[0] for r in rows],
+            "species_richness": [r[1] for r in rows],
+            "n_surveys": 2,
+            "effort_status": [r[2] for r in rows],
+            "total_effort_minutes": [r[3] for r in rows],
+        }
+    )
+    return rate_eligibility(sites)
+
+
+def test_rate_figure_has_two_panels_with_labels_and_sample_sizes():
+    fig = draw_rate_comparison(rate_input(), SOURCE)
+    try:
+        left, right = fig.axes[:2]
+        assert [t.get_text() for t in left.get_yticklabels()] == [
+            "fen\n(n = 3; 0 with rate)",
+            "wood\n(n = 5; 4 with rate)",
+            f"{UNKNOWN_HABITAT}\n(n = 2; 2 with rate)",
+        ]
+        assert "Raw richness" in left.get_title(loc="left")
+        assert "per survey hour" in right.get_title(loc="left")
+        assert "species" in left.get_xlabel().lower()
+        assert right.get_xlabel() == "Species per survey hour"
+        assert fig.get_suptitle().startswith("Raw richness and richness per")
+    finally:
+        plt.close(fig)
+
+
+def test_rate_figure_draws_every_habitat_raw_but_only_eligible_sites_for_the_rate():
+    fig = draw_rate_comparison(rate_input(), SOURCE)
+    try:
+        left, right = fig.axes[:2]
+        medians_left = [ln for ln in left.lines if len(set(ln.get_ydata())) == 2]
+        assert len(left.patches) == 3  # fen, wood, unknown: all have raw values
+        assert len(right.patches) == 2  # fen has no eligible site: no box
+        assert any(t.get_text() == "no eligible site" for t in right.texts)
+        assert medians_left
+    finally:
+        plt.close(fig)
+
+
+def test_rate_figure_caption_reports_counts_and_that_rate_is_not_rarefaction():
+    fig = draw_rate_comparison(rate_input(), SOURCE)
+    try:
+        caption = " ".join(caption_of(fig).split())
+        assert f"Source: {SOURCE}" in caption
+        assert "n = 10 sites; 6 eligible for a rate, 4 excluded" in caption
+        assert "complete, positive and comparable effort" in caption
+        assert "not rarefaction" in caption and "full correction" in caption
+        assert "each survey's effort counted once" in caption
+        assert "favours low-effort sites" in caption
+    finally:
+        plt.close(fig)
+
+
+def test_rate_figure_with_no_eligible_site_says_so():
+    table = rate_input().assign(eligible=False, richness_per_hour=float("nan"))
+    fig = draw_rate_comparison(table, SOURCE)
+    try:
+        assert "No site is eligible" in " ".join(caption_of(fig).split())
+        assert len(fig.axes[1].patches) == 0
+    finally:
+        plt.close(fig)
+
+
+def test_rate_figure_accepts_text_columns_as_read_from_csv(tmp_path):
+    path = tmp_path / "rates.csv"
+    rate_input().to_csv(path, index=False)
+    text = pd.read_csv(path, dtype=str, keep_default_na=False)
+    fig = draw_rate_comparison(text, SOURCE)
+    try:
+        assert "6 eligible" in " ".join(caption_of(fig).split())
+    finally:
+        plt.close(fig)
+
+
+def test_rate_figure_input_errors():
+    with pytest.raises(ValueError, match="no sites to plot"):
+        draw_rate_comparison(rate_input().iloc[0:0], SOURCE)
+    with pytest.raises(ValueError, match="missing columns: richness_per_hour"):
+        draw_rate_comparison(rate_input().drop(columns="richness_per_hour"), SOURCE)
+    with pytest.raises(ValueError, match="source label"):
+        draw_rate_comparison(rate_input(), " ")
+    assert plt.get_fignums() == []
+
+
+def test_rate_figure_saves_a_closed_png(tmp_path):
+    path = plot_rate_comparison(rate_input(), SOURCE, tmp_path / "r" / "rate.png")
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert mpimg.imread(path).shape[1] > mpimg.imread(path).shape[0]  # wide: 2 panels
+    with pytest.raises(ValueError, match=r"\.png"):
+        plot_rate_comparison(rate_input(), SOURCE, tmp_path / "rate.pdf")
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    with pytest.raises(OSError):
+        plot_rate_comparison(rate_input(), SOURCE, blocker / "rate.png")
+    assert plt.get_fignums() == []
+
+
+def test_cli_rate_writes_the_figure(tmp_path, monkeypatch, capsys):
+    import src.visualization as module
+
+    monkeypatch.setattr(module, "DEFAULT_OUTPUT", tmp_path / "figures")
+    table = tmp_path / "sites.csv"
+    pd.DataFrame(
+        {
+            "sampling_site": [f"S{i}" for i in range(6)],
+            "habitat_type": ["a", "a", "a", "b", "b", ""],
+            "species_richness": [60, 62, 64, 70, 71, 55],
+            "effort_status": ["complete"] * 5 + ["unavailable"],
+            "total_effort_minutes": ["120", "125", "130", "120", "400", ""],
+        }
+    ).to_csv(table, index=False)
+    main(
+        [
+            "--input",
+            str(table),
+            "--plot",
+            "rate",
+            "--source",
+            "T",
+            "--max-effort-ratio",
+            "3",
+        ]
+    )
+    out = tmp_path / "figures" / "species_richness_rate.png"
+    assert out.read_bytes()[:4] == b"\x89PNG" and "Wrote" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="max_effort_ratio"):
+        main(["--input", str(table), "--plot", "rate", "--max-effort-ratio", "0.5"])
     assert plt.get_fignums() == []
